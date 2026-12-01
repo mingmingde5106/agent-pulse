@@ -252,7 +252,7 @@ codesign -s - --force bin/pet-overlay
 | 轮询间隔、CPU 阈值、进程关键字 | `package.json` 的 `contributes.configuration` |
 | 四个市场各交什么 | [DISTRIBUTION.md](DISTRIBUTION.md) |
 
-设计约束和已经落地的行为写在 `SPEC.md`。公开仓库不要提交 `bin/pet-overlay`、`node_modules/`、`out/`、`*.vsix`、`.env` 或任何令牌。
+仓库里不放 `bin/pet-overlay`、`node_modules/`、`out/`、`*.vsix`、`.env` 和令牌。透明窗口的二进制在本机编译，命令见上面。
 
 ## 许可证
 

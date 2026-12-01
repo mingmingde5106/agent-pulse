@@ -84,7 +84,7 @@ git 地址安装用 `dsh plugin --profile web add <git 地址>`。git 安装拿�
 
 ## 公开仓库时不要放进去的东西
 
-- `bin/pet-overlay`：本机 ad-hoc 签名的二进制。源码和编译命令以 `native/macos/PetOverlay.m` 和 SPEC 第 8 节为准。
+- `bin/pet-overlay`：本机 ad-hoc 签名的二进制。源码是 `native/macos/PetOverlay.m`，编译命令写在 README 的「开发」一节。
 - `node_modules/`、`out/`、`*.vsix`。
 - `.env`、密钥、令牌、`credentials.yaml`。发布用的 Open VSX 令牌只留在你本机的 `ovsx` 登录里。
 
