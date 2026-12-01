@@ -1,0 +1,11 @@
+node_modules/
+out/
+*.vsix
+.DS_Store
+bin/pet-overlay
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+credentials.yaml

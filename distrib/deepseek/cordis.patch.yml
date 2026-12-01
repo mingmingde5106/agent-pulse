@@ -1,0 +1,3 @@
+- insert:
+    - id: agent-pulse
+      name: agent-pulse/dsh

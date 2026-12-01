@@ -1,0 +1,109 @@
+{
+  "name": "agent-pulse",
+  "displayName": "AgentPulse - 本地 AI Agent 监控看板",
+  "description": "实时监控 macOS 本地 Cursor、Codex、Workbuddy、豆包和 DeepSeek Harness 的运行状态与任务进度",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mingmingde5106/agent-pulse.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "exports": {
+    ".": "./out/extension.js",
+    "./dsh": "./distrib/deepseek/index.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./distrib/deepseek/cordis.patch.yml"
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentPulse.openDashboard",
+        "title": "AgentPulse: 打开本地 Agent 监控看板"
+      },
+      {
+        "command": "agentPulse.refreshNow",
+        "title": "AgentPulse: 立即刷新状态"
+      },
+      {
+        "command": "agentPulse.toggleMute",
+        "title": "AgentPulse: 切换状态变更提醒静音"
+      },
+      {
+        "command": "agentPulse.resumePet",
+        "title": "AgentPulse: 恢复桌面机器人"
+      }
+    ],
+    "configuration": {
+      "title": "AgentPulse",
+      "properties": {
+        "agentPulse.pollIntervalMs": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 500,
+          "scope": "application",
+          "description": "状态轮询间隔（毫秒）"
+        },
+        "agentPulse.enableMacNotification": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "已停用。状态变化不再弹出 macOS 通知，改由桌面机器人的角标表示"
+        },
+        "agentPulse.cpuActiveThreshold": {
+          "type": "number",
+          "default": 12,
+          "minimum": 0,
+          "scope": "application",
+          "description": "判定 Agent 处于思考/执行中的 CPU 占用率阈值（%）"
+        },
+        "agentPulse.customProcessKeywords": {
+          "type": "object",
+          "scope": "application",
+          "default": {
+            "cursor": "Cursor",
+            "codex": "codex",
+            "workbuddy": "Workbuddy",
+            "doubao": "Doubao",
+            "harness": "DeepSeek Harness"
+          },
+          "properties": {
+            "cursor": { "type": "string" },
+            "codex": { "type": "string" },
+            "workbuddy": { "type": "string" },
+            "doubao": { "type": "string" },
+            "harness": { "type": "string" }
+          },
+          "additionalProperties": false,
+          "description": "各客户端的 macOS 进程匹配关键字（不区分大小写）"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "snapshot": "node out/collect.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

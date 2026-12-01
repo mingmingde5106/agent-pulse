@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agent-pulse",
+  "version": "0.1.0",
+  "description": "读取本机 AgentPulse 对 Cursor、Codex、WorkBuddy、豆包和 DeepSeek Harness 的状态。",
+  "license": "MIT",
+  "keywords": ["agentpulse", "status", "macos"]
+}

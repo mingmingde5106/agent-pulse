@@ -1,0 +1,16 @@
+{
+  "name": "agent-pulse",
+  "version": "0.1.0",
+  "topic": "dsh-plugin",
+  "license": "MIT",
+  "officialMarketplace": false,
+  "entry": "apply(ctx)",
+  "package": "agent-pulse",
+  "export": "./dsh",
+  "description": "在 DeepSeek Harness 里读取本机 Cursor、Codex、WorkBuddy、豆包和 DeepSeek Harness 的状态。这不是 macOS 透明窗口。",
+  "install": {
+    "git": "dsh plugin --profile web add <这个仓库的 git 地址>",
+    "local": "dsh plugin --profile web add <仓库根目录>"
+  },
+  "note": "官方插件市场还不是这条发布渠道。公开仓库时给仓库打上话题 dsh-plugin。把本文件放到你自己的 HTTPS 地址后，它只是一份插件索引。"
+}
