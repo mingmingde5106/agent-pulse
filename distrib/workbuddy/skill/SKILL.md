@@ -1,6 +1,7 @@
 ---
 name: agent-pulse-status
 display_name: 本地 Agent 状态
+display_name_en: Local Agent Status
 description: 读取本机 AgentPulse 对 Cursor、Codex、WorkBuddy、豆包和 DeepSeek Harness 的状态。当用户询问这些客户端是否在跑、是否在等确认、最近对话是什么时使用。
 description_zh: 读取本机五个 Agent 客户端的运行状态和最近对话
 description_en: Read local status for Cursor, Codex, WorkBuddy, Doubao, and DeepSeek Harness
