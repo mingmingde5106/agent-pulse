@@ -1,6 +1,6 @@
 # 分发对照
 
-AgentPulse 0.1.0 只有一套监控逻辑。四个市场要的是四种包。不要把 `agent-pulse-0.1.0.vsix` 原样投到 Codex、WorkBuddy 或 DeepSeek Harness。下面先写清边界，再列已经放进仓库的薄外壳。没有注册账号，没有上传，也没有复制四套源码。
+AgentPulse 0.1.0 只有一套监控逻辑。四个市场要的是四种包。不要把 `agent-pulse-0.1.0.vsix` 原样投到 Codex、WorkBuddy 或 DeepSeek Harness。下面写清边界，以及已经放进仓库的薄外壳。源码没有复制成四套。用户怎么装，见 [README.md](README.md)。
 
 ## 可以共用
 
@@ -33,9 +33,9 @@ macOS 透明窗口只属于 Cursor。它依赖 `bin/pet-overlay`、WebKit 和扩
 
 ### Cursor：Open VSX
 
-扩展面板走 `open-vsx.org`，不走微软 Marketplace。这一路的包是重新打包后的 VSIX，发布者是命名空间 `mingmingde5106`，扩展 ID 是 `mingmingde5106.agent-pulse`。仓库地址已经是 `https://github.com/mingmingde5106/agent-pulse.git`。
+扩展面板走 `open-vsx.org`，不走微软 Marketplace。这一路的包是 VSIX，发布者是命名空间 `mingmingde5106`，扩展 ID 是 `mingmingde5106.agent-pulse`。仓库地址是 `https://github.com/mingmingde5106/agent-pulse.git`。
 
-本机以前装过的 `local.agent-pulse` 是另一个扩展，公开包不会覆盖它。打包不再需要 `--allow-missing-repository`。发布用 Eclipse 账号签过的 Publisher Agreement，再在 https://open-vsx.org/publish 上传。令牌不要写进仓库。命名空间在所有权申请通过之前，扩展可以先上传，但页面上可能仍是未激活。
+本机以前装过的 `local.agent-pulse` 是另一个扩展，公开包不会覆盖它。打包命令是 `npx @vscode/vsce package`。0.1.0 已经上传。命名空间所有权还在 [EclipseFdn/open-vsx.org#16544](https://github.com/EclipseFdn/open-vsx.org/issues/16544)，通过之前商店搜索里找不到，命名空间页上是未激活。发布令牌不要写进仓库。
 
 ### Codex：插件目录，或仓库市场
 
@@ -53,9 +53,9 @@ macOS 透明窗口只属于 Cursor。它依赖 `bin/pet-overlay`、WebKit 和扩
 
 入口是 `open.workbuddy.cn`。市场上的插件是技能（`SKILL.md`）、专家（`plugin.json`）或连接器（HTTPS MCP）。这和本机 WorkBuddy 应用被 AgentPulse 监控不是一回事。个人认证做不了 Buddy 应用。
 
-现在能交的是 `distrib/workbuddy/skill/`。压缩包根目录直接放 `SKILL.md` 和 `scripts/`，不要多套一层。技能让模型在装有源码的机器上运行 `node scripts/snapshot.js --text`。
+交给开放平台的是 `distrib/workbuddy/skill/`。压缩包根目录直接放 `SKILL.md` 和 `scripts/`，不要多套一层。技能让模型在装有源码的机器上运行 `node scripts/snapshot.js --text`。
 
-专家包还缺你自己的 512×512 头像、行业分类、40 到 50 字的展示说明和三条快捷提示。连接器要求一个 HTTPS MCP，单请求大约 30 秒内返回。这两样都还没有做，避免做出一个看起来能上传、实际上过不了校验的包。
+技能「本地 Agent 状态」已于 2026-12-01 提交，页面状态是审核中，商店里还搜不到。专家包和 HTTPS 连接器没有交：专家要 512×512 头像和展示说明，连接器要一个大约 30 秒内返回的 HTTPS MCP。这两样都还没有。
 
 ### DeepSeek Harness：另一套运行时
 
@@ -88,10 +88,9 @@ git 地址安装用 `dsh plugin --profile web add <git 地址>`。git 安装拿�
 - `node_modules/`、`out/`、`*.vsix`。
 - `.env`、密钥、令牌、`credentials.yaml`。发布用的 Open VSX 令牌只留在你本机的 `ovsx` 登录里。
 
-## 需要你本人做的
+## 现在各在哪一步
 
-1. Open VSX 命名空间是 `mingmingde5106`，仓库地址已经写进 `package.json`。
-2. Eclipse 账号、Publisher Agreement 和命名空间已经完成。扩展要等命名空间所有权通过后才会在商店里可安装。
-3. 若要进 Codex 公开目录：按他们的 ZIP 要求打包 `plugins/agent-pulse/` 并等审核。不审核的用法是把本仓库加进 marketplace。
-4. WorkBuddy：在 `open.workbuddy.cn` 完成开发者认证，再上传技能压缩包。专家和连接器等你有头像和 HTTPS 地址再做。
-5. DeepSeek Harness：把仓库公开并加上话题 `dsh-plugin`。官方市场不要写成已经上架。
+1. Cursor：命名空间 `mingmingde5106` 已建，Publisher Agreement 已签，0.1.0 已上传。商店可安装要等 [所有权申请](https://github.com/EclipseFdn/open-vsx.org/issues/16544) 通过。
+2. Codex：不审核的用法是把本仓库加进 marketplace。公开目录的审核包还没有交。
+3. WorkBuddy：技能已提交，审核中。专家和连接器还没有。
+4. DeepSeek Harness：仓库公开，话题是 `dsh-plugin`。官方市场没有这条上架记录。
