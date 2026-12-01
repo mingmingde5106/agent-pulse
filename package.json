@@ -3,7 +3,7 @@
   "displayName": "AgentPulse - 本地 AI Agent 监控看板",
   "description": "实时监控 macOS 本地 Cursor、Codex、Workbuddy、豆包和 DeepSeek Harness 的运行状态与任务进度",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "mingmingde5106",
   "license": "MIT",
   "repository": {
     "type": "git",

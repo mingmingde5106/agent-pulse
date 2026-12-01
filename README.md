@@ -34,11 +34,11 @@ npm run compile
 
 ## 当前进度
 
-`0.1.0` 已安装到本机 Cursor，扩展 ID 是 `local.agent-pulse`。状态栏和命令 `AgentPulse: 打开本地 Agent 监控看板` 仍打开原来的独立看板窗口。桌面右下角另有一只小机器人，点开就是此刻的概览，「打开同屏」进入此刻 / 一览。
+`0.1.0` 已安装到本机 Cursor。当时装上的是 `local.agent-pulse`；公开包的扩展 ID 是 `mingmingde5106.agent-pulse`，两者不会互相覆盖。状态栏和命令 `AgentPulse: 打开本地 Agent 监控看板` 仍打开原来的独立看板窗口。桌面右下角另有一只小机器人，点开就是此刻的概览，「打开同屏」进入此刻 / 一览。
 
 2026-12-01 又加了两件事：右键或此刻面板里可以换 6 款皮肤，选择记在 `globalStorage/pet/skin.json`，默认仍是胶囊方头。连续操作满一小时，它会提醒起来活动；中间偶尔说一句，短、静、不催。这两项在提醒设置里可以单独关掉，勿扰时都不出声。计时看的是键盘和鼠标有没有停，停大约 8 分钟这一轮重新算。同一天覆盖安装了带这两项的 vsix。普通窗口的重载留给用户自己做，下一轮先看运行中的机器人有没有「皮肤」，不要为了确认再装一遍。
 
-2026-12-01 下午按 `SPEC.md` 第 9 节做了开源和分发准备，没有改已经落地的看板、机器人和豆包采集。分发对照在 `DISTRIBUTION.md`。采集仍是这一套 `src/probes/`，四个市场各有一层薄外壳，没有复制四套源码。macOS 透明窗口仍只属于 Cursor。DeepSeek Harness 已接入采集：进程认 `DeepSeek Harness.app`，对话读 `~/.dsh` 的会话标题和文件时间，不读 `.credentials.yaml`。`publisher` 仍是 `local`，仓库地址还没定，所以还没有改 `repository`，也没有注册账号或上传。
+2026-12-01 下午按 `SPEC.md` 第 9 节做了开源和分发准备，没有改已经落地的看板、机器人和豆包采集。分发对照在 `DISTRIBUTION.md`。采集仍是这一套 `src/probes/`，四个市场各有一层薄外壳，没有复制四套源码。macOS 透明窗口仍只属于 Cursor。DeepSeek Harness 已接入采集：进程认 `DeepSeek Harness.app`，对话读 `~/.dsh` 的会话标题和文件时间，不读 `.credentials.yaml`。公开仓库是 https://github.com/mingmingde5106/agent-pulse 。`publisher` 是 `mingmingde5106`，Cursor 扩展面板走 Open VSX。
 
 公开仓库不要提交 `bin/pet-overlay`。它是本机 ad-hoc 签名的二进制，克隆之后按 SPEC 第 8 节的 `clang` 命令自己编译。许可证是仓库根目录的 `LICENSE`（MIT）。
 
@@ -61,7 +61,7 @@ npm run compile
 
 ```bash
 npm run compile
-npx @vscode/vsce package --allow-missing-repository
+npx @vscode/vsce package
 /Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension ./agent-pulse-0.1.0.vsix --force
 ```
 
@@ -73,7 +73,7 @@ npx @vscode/vsce package --allow-missing-repository
 
 ```bash
 npm run compile
-npx @vscode/vsce package --allow-missing-repository
+npx @vscode/vsce package
 ```
 
 生成 `agent-pulse-0.1.0.vsix` 后，执行：

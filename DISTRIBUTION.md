@@ -33,17 +33,9 @@ macOS 透明窗口只属于 Cursor。它依赖 `bin/pet-overlay`、WebKit 和扩
 
 ### Cursor：Open VSX
 
-扩展面板走 `open-vsx.org`，不走微软 Marketplace。现有 VSIX 就是这一路的包。公开前要改两处，现在还不能改，因为发布者标识和仓库地址都没定：
+扩展面板走 `open-vsx.org`，不走微软 Marketplace。这一路的包是重新打包后的 VSIX，发布者是命名空间 `mingmingde5106`，扩展 ID 是 `mingmingde5106.agent-pulse`。仓库地址已经是 `https://github.com/mingmingde5106/agent-pulse.git`。
 
-```json
-"publisher": "<Open VSX 上的命名空间>",
-"repository": {
-  "type": "git",
-  "url": "https://github.com/<owner>/agent-pulse.git"
-}
-```
-
-`publisher` 现在是 `local`，扩展 ID 是 `local.agent-pulse`。公开名不能再用 `local`。定下命名空间和仓库地址之后再改这两处，然后去掉打包参数 `--allow-missing-repository`，用 Eclipse 账号签过 Publisher Agreement、建好命名空间，再 `npx ovsx publish`。令牌不要写进仓库。
+本机以前装过的 `local.agent-pulse` 是另一个扩展，公开包不会覆盖它。打包不再需要 `--allow-missing-repository`。发布用 Eclipse 账号签过的 Publisher Agreement，再在 https://open-vsx.org/publish 上传。令牌不要写进仓库。命名空间在所有权申请通过之前，扩展可以先上传，但页面上可能仍是未激活。
 
 ### Codex：插件目录，或仓库市场
 
@@ -98,8 +90,8 @@ git 地址安装用 `dsh plugin --profile web add <git 地址>`。git 安装拿�
 
 ## 需要你本人做的
 
-1. 定 Open VSX 命名空间和 git 仓库地址，再改 `publisher` 和 `repository`。
-2. Eclipse 账号、Publisher Agreement、命名空间，然后发布 VSIX。
+1. Open VSX 命名空间是 `mingmingde5106`，仓库地址已经写进 `package.json`。
+2. Eclipse 账号、Publisher Agreement 和命名空间已经完成。扩展要等命名空间所有权通过后才会在商店里可安装。
 3. 若要进 Codex 公开目录：按他们的 ZIP 要求打包 `plugins/agent-pulse/` 并等审核。不审核的用法是把本仓库加进 marketplace。
 4. WorkBuddy：在 `open.workbuddy.cn` 完成开发者认证，再上传技能压缩包。专家和连接器等你有头像和 HTTPS 地址再做。
 5. DeepSeek Harness：把仓库公开并加上话题 `dsh-plugin`。官方市场不要写成已经上架。

@@ -246,7 +246,7 @@ osascript -e 'display notification "..." with title "AgentPulse 监控提醒" so
 npm run compile
 clang -fobjc-arc -framework Cocoa -framework WebKit -o bin/pet-overlay native/macos/PetOverlay.m
 codesign -s - --force bin/pet-overlay
-npx @vscode/vsce package --allow-missing-repository
+npx @vscode/vsce package
 /Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension ./agent-pulse-0.1.0.vsix --force
 ```
 
@@ -290,7 +290,7 @@ npx @vscode/vsce package --allow-missing-repository
 - 对照写在 `DISTRIBUTION.md`。
 - 共用采集仍在 `src/probes/`。一次性文本快照是 `src/collect.ts`，命令是 `npm run snapshot`。Cursor 扩展自己的轮询、已读和机器人没有改走这条命令。
 - DeepSeek Harness 作为第五个监控对象：`AgentId` 是 `harness`。进程只认 `DeepSeek Harness.app`，避免把路径里带 `deepseek_harness` 的 Cursor agent worker 算进来。对话标题读 `~/.dsh/storages/session_projcache/sessions/*.json` 的 `record.rows.title.val`，时间用该文件和 `~/.dsh/sessions/<项目>/<id>/session*.jsonl.zstd` 的修改时间。不读 `.credentials.yaml`，不解开压缩会话。
-- Cursor 发布物仍是现有 VSIX。`publisher` 还是 `local`，因为公开用的命名空间和仓库地址还没定。
+- Cursor 发布物是 Open VSX 的 VSIX。`publisher` 已改为 `mingmingde5106`，仓库地址是 `https://github.com/mingmingde5106/agent-pulse.git`。本机旧安装 `local.agent-pulse` 不会被这个公开 ID 覆盖。
 - Codex 走 `.agents/plugins/marketplace.json`，插件在 `plugins/agent-pulse/`（技能 + stdio MCP）。
 - WorkBuddy 走 `distrib/workbuddy/skill/` 这一份技能。没有做专家包，也没有做 HTTPS 连接器。
 - DeepSeek Harness 插件入口是 `distrib/deepseek/index.mjs` 的 `apply(ctx)`，补丁是 `distrib/deepseek/cordis.patch.yml`。`distrib/deepseek/index.json` 只是一份可放到 HTTPS 的索引，官方市场仍未作为发布渠道。
