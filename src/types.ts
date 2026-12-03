@@ -98,6 +98,8 @@ export interface AgentMemory {
   lastActiveAt: number;
   runningSince: number;
   initialized: boolean;
+  /** 等待确认的信号第一次消失的时间。单次抖动还不算离开等待。 */
+  waitMissSince: number;
 }
 
 export interface StatusTransition {

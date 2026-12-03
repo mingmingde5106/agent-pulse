@@ -565,7 +565,7 @@ export class PetHost {
 }
 
 function dialogsOf(agent: AgentSnapshot): PetDialog[] {
-  const mapped = agent.dialogs.map((dialog) => {
+  return agent.dialogs.map((dialog) => {
     const status = toPetStatus(dialog);
     return {
       id: dialogKey(agent.id, dialog.id),
@@ -577,22 +577,6 @@ function dialogsOf(agent: AgentSnapshot): PetDialog[] {
       activeAt: dialog.lastActiveAt,
     };
   });
-  if (mapped.length > 0) {
-    return mapped;
-  }
-  if (agent.status !== 'running' && agent.status !== 'waiting_approval') {
-    return [];
-  }
-  const status = agent.status === 'waiting_approval' ? 'needs' : 'running';
-  return [{
-    id: `${agent.id}:live`,
-    agentId: agent.id,
-    title: agent.taskSummary || PLATFORM[agent.id].name,
-    status,
-    time: agent.lastActiveText === '无记录' ? '—' : agent.lastActiveText,
-    preview: previewFor(status),
-    activeAt: agent.lastActiveAt,
-  }];
 }
 
 function toPetStatus(dialog: AgentSnapshot['dialogs'][number]): PetDialogStatus {

@@ -1,5 +1,6 @@
 import { execFile } from 'child_process';
 import { promises as fs } from 'fs';
+import { createRequire } from 'module';
 import * as os from 'os';
 import * as path from 'path';
 import { AgentId, DialogInsight, truncateText } from '../types';
@@ -13,7 +14,10 @@ const LIST_LIMIT = 8;
 const DOUBAO_LIST_KEY = Buffer.from('conversation-list-data-non-project-v2');
 const DOUBAO_TAIL_BYTES = 1024 * 1024;
 
+const nodeRequire = createRequire(__filename);
 const stickyHot = new Map<string, number>();
+let codexRunningCache = new Map<string, number>();
+let codexRunningCacheAt = 0;
 let cursorCache: RawDialog[] = [];
 let codexCache: RawDialog[] = [];
 let workbuddyCache: RawDialog[] = [];
@@ -45,14 +49,19 @@ async function loadCursor(now: number): Promise<DialogInsight[]> {
   return rows.map((row) => {
     const fileMtime = mtimes.get(row.id) ?? 0;
     const lastActiveAt = Math.max(row.lastActiveAt, fileMtime);
-    return toInsight('cursor', row.id, row.title, lastActiveAt, fileMtime, now);
+    const writing = fileMtime > 0 && now - fileMtime <= HOT_WINDOW_MS;
+    return toInsight('cursor', row.id, row.title, lastActiveAt, 0, now, writing, true);
   });
 }
 
 async function loadCodex(now: number): Promise<DialogInsight[]> {
   const rows = await readCodexRows();
   const running = await codexRunningTurns();
-  const touched = await codexUpdatedAt([...new Set([...rows.map((row) => row.id), ...running.keys()])]);
+  const lookupIds = [
+    ...rows.slice(0, LIST_LIMIT * 3).map((row) => row.id),
+    ...running.keys(),
+  ];
+  const touched = await codexUpdatedAt([...new Set(lookupIds)]);
   for (const [id, started] of running) {
     if (!rows.some((row) => row.id === id)) {
       rows.push({
@@ -114,10 +123,10 @@ async function loadWorkbuddy(now: number): Promise<DialogInsight[]> {
       workbuddyCache = rows;
     }
     const source = rows.length > 0 ? rows : workbuddyCache;
-    return source.map((row) => toInsight('workbuddy', row.id, row.title, row.lastActiveAt, row.forceHot ? now : row.lastActiveAt, now));
+    return source.map((row) => toInsight('workbuddy', row.id, row.title, row.lastActiveAt, 0, now, row.forceHot === true, true));
   } catch (error) {
     console.error('[AgentPulse] WorkBuddy 对话索引读取失败', error);
-    return workbuddyCache.map((row) => toInsight('workbuddy', row.id, row.title, row.lastActiveAt, row.lastActiveAt, now));
+    return workbuddyCache.map((row) => toInsight('workbuddy', row.id, row.title, row.lastActiveAt, 0, now, row.forceHot === true, true));
   }
 }
 
@@ -136,7 +145,7 @@ function parseWorkbuddy(stdout: string): RawDialog[] {
       id,
       title,
       lastActiveAt,
-      forceHot: status === 'working',
+      forceHot: status === 'working' || status === 'planning',
     });
   }
   return rows;
@@ -152,10 +161,10 @@ async function loadHarness(now: number): Promise<DialogInsight[]> {
         lastActiveAt: row.lastActiveAt,
       }));
     }
-    return harnessCache.map((row) => toInsight('harness', row.id, row.title, row.lastActiveAt, row.lastActiveAt, now));
+    return harnessCache.map((row) => toInsight('harness', row.id, row.title, row.lastActiveAt, 0, now, freshlyWritten(row.lastActiveAt, now), true));
   } catch (error) {
     console.error('[AgentPulse] DeepSeek Harness 对话索引读取失败', error);
-    return harnessCache.map((row) => toInsight('harness', row.id, row.title, row.lastActiveAt, row.lastActiveAt, now));
+    return harnessCache.map((row) => toInsight('harness', row.id, row.title, row.lastActiveAt, 0, now, freshlyWritten(row.lastActiveAt, now), true));
   }
 }
 
@@ -285,6 +294,10 @@ async function readTail(file: string, bytes: number): Promise<Buffer> {
   } finally {
     await handle.close();
   }
+}
+
+function freshlyWritten(stamp: number, now: number): boolean {
+  return stamp > 0 && now - stamp <= HOT_WINDOW_MS;
 }
 
 function toInsight(
@@ -471,10 +484,16 @@ async function codexRunningTurns(): Promise<Map<string, number>> {
         found.set(id, started);
       }
     }
+    codexRunningCache = found;
+    codexRunningCacheAt = Date.now();
+    return found;
   } catch (error) {
     console.error('[AgentPulse] Codex 进行中回合读取失败', error);
+    if (codexRunningCacheAt > 0 && Date.now() - codexRunningCacheAt <= HOT_WINDOW_MS) {
+      return codexRunningCache;
+    }
+    return new Map();
   }
-  return found;
 }
 
 async function codexUpdatedAt(ids: string[]): Promise<Map<string, { title: string; updatedAt: number }>> {
@@ -515,6 +534,14 @@ function asMs(value: number): number {
 }
 
 function sqlite(db: string, sql: string): Promise<string> {
+  try {
+    const text = readWithNodeSqlite(db, sql);
+    if (text !== undefined) {
+      return Promise.resolve(text);
+    }
+  } catch {
+    // 内置模块打不开时，改用系统 sqlite3。
+  }
   return new Promise((resolve, reject) => {
     execFile('/usr/bin/sqlite3', ['-readonly', '-separator', '\u001f', db, sql], {
       timeout: 3000,
@@ -527,4 +554,31 @@ function sqlite(db: string, sql: string): Promise<string> {
       resolve(stdout);
     });
   });
+}
+
+function readWithNodeSqlite(db: string, sql: string): string | undefined {
+  let loaded: { DatabaseSync?: NodeSqlite };
+  try {
+    loaded = nodeRequire('node:sqlite') as { DatabaseSync?: NodeSqlite };
+  } catch {
+    return undefined;
+  }
+  const DatabaseSync = loaded.DatabaseSync;
+  if (!DatabaseSync) {
+    return undefined;
+  }
+  const database = new DatabaseSync(db, { readOnly: true, timeout: 1500 });
+  try {
+    const rows = database.prepare(sql).all();
+    return rows.map((row) => Object.values(row).map((value) => (value == null ? '' : String(value))).join('\u001f')).join('\n');
+  } finally {
+    database.close();
+  }
+}
+
+interface NodeSqlite {
+  new (filename: string, options: { readOnly: boolean; timeout: number }): {
+    prepare(source: string): { all(): Array<Record<string, unknown>> };
+    close(): void;
+  };
 }

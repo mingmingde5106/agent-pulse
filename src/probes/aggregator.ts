@@ -56,7 +56,8 @@ export function aggregate(input: AggregateInput): AggregateResult {
     const previous = input.memory[id];
     const cpu = round1(proc.cpuPercent);
     const writeAge = file.lastWriteAt > 0 ? now - file.lastWriteAt : Number.POSITIVE_INFINITY;
-    const status = inferStatus(id, proc, file, previous, cpu, writeAge, input.cpuActiveThreshold);
+    const decision = inferStatus(id, proc, file, previous, cpu, writeAge, input.cpuActiveThreshold, now);
+    const status = decision.status;
     const priorStatus = previous.initialized ? previous.status : null;
     const runningDurationMs = priorStatus === 'running' && previous.runningSince > 0
       ? now - previous.runningSince
@@ -86,6 +87,7 @@ export function aggregate(input: AggregateInput): AggregateResult {
       lastActiveAt,
       runningSince: status === 'running' ? (priorStatus === 'running' ? previous.runningSince || now : now) : 0,
       initialized: true,
+      waitMissSince: decision.waitMissSince,
     };
 
     agents.push({
@@ -146,6 +148,11 @@ export function aggregate(input: AggregateInput): AggregateResult {
   };
 }
 
+interface StatusDecision {
+  status: AgentStatus;
+  waitMissSince: number;
+}
+
 function inferStatus(
   id: AgentId,
   proc: ProcessAggregate,
@@ -153,10 +160,12 @@ function inferStatus(
   previous: AgentMemory,
   cpu: number,
   writeAge: number,
-  cpuActiveThreshold: number
-): AgentStatus {
+  cpuActiveThreshold: number,
+  now: number
+): StatusDecision {
+  const decided = (status: AgentStatus, waitMissSince = 0): StatusDecision => ({ status, waitMissSince });
   if (proc.pidCount === 0) {
-    return 'offline';
+    return decided('offline');
   }
   const cliHold = id === 'codex'
     && previous.initialized
@@ -166,31 +175,34 @@ function inferStatus(
     && cpu < 3
     && file.hasOpenSession;
   const waitingNow = file.isWaitingApproval || cliHold;
-  // 豆包开着时，配置目录会自己被写。这不能当成某条对话正在执行。
-  const recentWrite = id !== 'doubao' && file.lastWriteAt > 0 && writeAge <= 4000;
+  // 豆包的配置、Cursor 的工作区状态、WorkBuddy 的日志都会自己改文件。这不是某条对话在执行。
+  const recentWrite = id !== 'doubao' && id !== 'cursor' && id !== 'workbuddy'
+    && file.lastWriteAt > 0
+    && writeAge <= 4000;
   const networkBusy = proc.hasActiveNetwork && cpu > 5;
   const resumed = cpu >= cpuActiveThreshold || networkBusy;
-  // 等待确认一旦成立就粘住，避免日志刚写入就退回「执行中」、几秒后又因停滞再报一次。
+  // 等待确认一旦成立就粘住。CPU、网络或刚写进去的一行日志，都不能立刻把它打回执行中。
   if (previous.initialized && previous.status === 'waiting_approval') {
     if (waitingNow) {
-      return 'waiting_approval';
+      return decided('waiting_approval');
     }
-    if (resumed) {
-      return 'running';
-    }
+    const since = previous.waitMissSince > 0 ? previous.waitMissSince : now;
     const sessionEnded = !file.hasOpenSession || writeAge > 120000;
     if (cpu < 3 && writeAge > 20000 && sessionEnded) {
-      return 'idle';
+      return decided('idle');
     }
-    return 'waiting_approval';
+    if (now - since >= 6000 && (resumed || recentWrite)) {
+      return decided('running');
+    }
+    return decided('waiting_approval', since);
   }
   if (waitingNow) {
-    return 'waiting_approval';
+    return decided('waiting_approval');
   }
   if (resumed || recentWrite) {
-    return 'running';
+    return decided('running');
   }
-  return 'idle';
+  return decided('idle');
 }
 
 function resolveSummary(id: AgentId, status: AgentStatus, file: FileInsight): string {
@@ -273,5 +285,6 @@ function blankMemory(): AgentMemory {
     lastActiveAt: 0,
     runningSince: 0,
     initialized: false,
+    waitMissSince: 0,
   };
 }
