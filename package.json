@@ -58,7 +58,7 @@
           "default": 2000,
           "minimum": 500,
           "scope": "application",
-          "description": "状态轮询间隔（毫秒）"
+          "description": "状态轮询间隔（毫秒）。有对话在跑或在等时按这个间隔，全部空闲时大约 10 秒。"
         },
         "agentPulse.enableMacNotification": {
           "type": "boolean",

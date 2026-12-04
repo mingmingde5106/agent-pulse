@@ -26,7 +26,7 @@ static NSArray *anyRows(id value) {
 @property (assign) BOOL capture;
 @property (copy) NSString *loadedURL;
 @property (strong) NSURL *directory;
-@property (assign) NSRect windowFrame;
+@property (assign) NSRect desktopFrame;
 @property (strong) NSDate *started;
 @property (assign) NSInteger ticks;
 @property (strong) NSTimer *timer;
@@ -43,6 +43,11 @@ static NSArray *anyRows(id value) {
     [pid writeToURL:pidURL atomically:YES encoding:NSUTF8StringEncoding error:nil];
     [self rebuild];
     self.timer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30.0 target:self selector:@selector(tick) userInfo:nil repeats:YES];
+    [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown handler:^(NSEvent *event) {
+        if (!self.capture || !self.panel || !self.web) return;
+        if (NSPointInRect([NSEvent mouseLocation], self.panel.frame)) return;
+        [self.web evaluateJavaScript:@"window.petOutside&&window.petOutside()" completionHandler:nil];
+    }];
 }
 
 - (void)tick {
@@ -83,15 +88,12 @@ static NSArray *anyRows(id value) {
         maxY = MAX(maxY, NSMaxY(frame));
     }
     NSRect frame = NSMakeRect(minX, minY, maxX - minX, maxY - minY);
+    BOOL topologyChanged = !NSEqualRects(self.desktopFrame, frame);
+    self.desktopFrame = frame;
     if (!self.panel) {
-        [self makePanel:frame];
-        self.windowFrame = frame;
-    } else if (!NSEqualRects(self.windowFrame, frame)) {
-        [self.panel setFrame:frame display:YES];
-        self.web.frame = NSMakeRect(0, 0, frame.size.width, frame.size.height);
-        self.windowFrame = frame;
-        self.loadedURL = @"";
+        [self makePanel:[self defaultFrameOn:screens[0]]];
     }
+    if (topologyChanged) self.loadedURL = @"";
     NSURL *base = [self readBaseURL];
     if (!base) return;
     NSURLComponents *parts = [NSURLComponents componentsWithURL:base resolvingAgainstBaseURL:NO];
@@ -179,9 +181,42 @@ static NSArray *anyRows(id value) {
     self.loadedURL = @"";
 }
 
+- (NSRect)defaultFrameOn:(NSScreen *)screen {
+    NSRect visible = screen.visibleFrame;
+    return NSMakeRect(NSMaxX(visible) - 168, NSMinY(visible) + 96, 140, 170);
+}
+
+- (void)applyCssFrameX:(double)x y:(double)y w:(double)w h:(double)h {
+    if (w < 8 || h < 8 || w > 20000 || h > 20000) return;
+    if (NSIsEmptyRect(self.desktopFrame)) return;
+    NSRect next = NSMakeRect(NSMinX(self.desktopFrame) + x,
+                              NSMaxY(self.desktopFrame) - y - h,
+                              w,
+                              h);
+    if (!self.panel) {
+        [self makePanel:next];
+        return;
+    }
+    if (fabs(NSMinX(self.panel.frame) - NSMinX(next)) < 0.5
+        && fabs(NSMinY(self.panel.frame) - NSMinY(next)) < 0.5
+        && fabs(NSWidth(self.panel.frame) - w) < 0.5
+        && fabs(NSHeight(self.panel.frame) - h) < 0.5) {
+        return;
+    }
+    [self.panel setFrame:next display:YES animate:NO];
+    self.web.frame = NSMakeRect(0, 0, w, h);
+}
+
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     if (![message.body isKindOfClass:[NSDictionary class]]) return;
     NSDictionary *body = message.body;
+    if ([body[@"type"] isEqualToString:@"frame"]) {
+        [self applyCssFrameX:[body[@"x"] doubleValue]
+                           y:[body[@"y"] doubleValue]
+                           w:[body[@"w"] doubleValue]
+                           h:[body[@"h"] doubleValue]];
+        return;
+    }
     if (![body[@"type"] isEqualToString:@"hit"]) return;
     self.capture = [body[@"capture"] boolValue];
     [self.hitRects removeAllObjects];

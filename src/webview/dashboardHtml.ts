@@ -175,10 +175,24 @@ h1 { font-size: 15px; font-weight: 650; margin-top: 2px; }
 }
 .dialog-name {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.dialog-name b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-weight: 550;
+}
+.dialog-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground, #9d9d9d);
 }
 .dialog-side {
   flex: 0 0 auto;
@@ -324,7 +338,10 @@ const DASHBOARD_SCRIPT = `
       var unread = finished && !dialog.seen;
       var meta = META[dialog.status] || META.idle;
       var item = el('li', 'dialog ' + (unread ? 'unread' : (acked ? 'read' : meta.cls)));
-      item.appendChild(el('span', 'dialog-name', dialog.title || '未命名对话'));
+      var name = el('span', 'dialog-name');
+      name.appendChild(el('b', '', dialog.title || '未命名对话'));
+      if (dialog.detail) name.appendChild(el('span', 'dialog-detail', dialog.detail));
+      item.appendChild(name);
       var label = unread ? '跑完 · 未读' : (acked ? '已读' : (dialog.statusLabel || '空闲待命'));
       item.appendChild(el('span', 'dialog-side', label + ' · ' + (dialog.lastActiveText || '无记录')));
       if (unread || (dialog.status === 'running' && !acked)) {

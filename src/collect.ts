@@ -33,7 +33,7 @@ export function formatSnapshot(payload: DashboardPayload): string {
       lines.push(agent.taskSummary);
     }
     for (const dialog of agent.dialogs) {
-      lines.push(`- ${dialog.statusLabel}　${dialog.title}　${dialog.lastActiveText}`);
+      lines.push(`- ${dialog.statusLabel}　${dialog.title}　${dialog.lastActiveText}${dialog.detail ? `　${dialog.detail}` : ''}`);
     }
   }
   return lines.join('\n');

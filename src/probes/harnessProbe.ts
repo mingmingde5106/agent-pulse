@@ -10,6 +10,9 @@ export interface HarnessDialogRow {
   id: string;
   title: string;
   lastActiveAt: number;
+  waiting: boolean;
+  running: boolean;
+  detail: string;
 }
 
 export interface HarnessScan {
@@ -54,17 +57,20 @@ async function scan(limit: number): Promise<HarnessScan> {
   const dialogs: HarnessDialogRow[] = [];
   let title = '';
   for (const file of caches.slice(0, limit)) {
-    const text = await readTitle(file.full);
-    if (!title && text) {
-      title = text;
+    const session = await readSession(file.full);
+    if (!title && session.title) {
+      title = session.title;
     }
-    if (!text) {
+    if (!session.title) {
       continue;
     }
     dialogs.push({
       id: file.id,
-      title: text,
+      title: session.title,
       lastActiveAt: Math.max(file.mtimeMs, logs.get(file.id) ?? 0),
+      waiting: session.waiting,
+      running: session.running,
+      detail: session.detail,
     });
   }
   return { lastWriteAt, title, dialogs };
@@ -129,19 +135,90 @@ async function cacheFiles(dir: string): Promise<CacheFile[]> {
   return files;
 }
 
-async function readTitle(file: string): Promise<string> {
+interface SessionRead {
+  title: string;
+  waiting: boolean;
+  running: boolean;
+  detail: string;
+}
+
+async function readSession(file: string): Promise<SessionRead> {
+  const empty: SessionRead = { title: '', waiting: false, running: false, detail: '' };
   try {
     const stat = await fs.stat(file);
     if (!stat.isFile() || stat.size > MAX_JSON_BYTES) {
-      return '';
+      return empty;
     }
     const raw = await fs.readFile(file, 'utf8');
-    const data = JSON.parse(raw) as { record?: { rows?: { title?: { val?: unknown } } } };
-    const value = data.record?.rows?.title?.val;
-    return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+    const data = JSON.parse(raw) as { record?: { rows?: Record<string, { val?: unknown }> } };
+    const rows = data.record?.rows ?? {};
+    const titleValue = rows.title?.val;
+    const title = typeof titleValue === 'string' ? titleValue.replace(/\s+/g, ' ').trim() : '';
+    const questions = activeQuestions(rows.userQuestions?.val);
+    const turn = rows.turnBoundary?.val;
+    const plan = rows.plan?.val;
+    const openTurn = Boolean(turn && typeof turn === 'object' && (turn as { openTurnStartSeq?: unknown }).openTurnStartSeq != null);
+    const planRecord = plan && typeof plan === 'object' ? plan as { running?: unknown; active?: unknown } : undefined;
+    const planRunning = Boolean(planRecord && (planRecord.running != null || planRecord.active === true));
+    const waiting = questions.length > 0;
+    const running = !waiting && (openTurn || planRunning);
+    let detail = '';
+    if (waiting) {
+      detail = questions[0] ? `在等你回答：${questions[0]}` : '在等你回答';
+    } else if (running) {
+      detail = '正在进行';
+    }
+    return { title, waiting, running, detail };
   } catch {
+    return empty;
+  }
+}
+
+function activeQuestions(value: unknown): string[] {
+  if (!value || typeof value !== 'object') {
+    return [];
+  }
+  const questions = (value as { questions?: { active?: unknown } }).questions?.active;
+  if (!Array.isArray(questions)) {
+    return [];
+  }
+  const found: string[] = [];
+  for (const item of questions) {
+    const text = questionText(item);
+    if (text) {
+      found.push(text);
+    }
+    if (found.length >= 2) {
+      break;
+    }
+  }
+  return found;
+}
+
+function questionText(value: unknown): string {
+  if (typeof value === 'string') {
+    return clipQuestion(value);
+  }
+  if (!value || typeof value !== 'object') {
     return '';
   }
+  const record = value as Record<string, unknown>;
+  for (const key of ['prompt', 'question', 'text', 'title', 'content']) {
+    const picked = record[key];
+    if (typeof picked === 'string' && picked.trim()) {
+      return clipQuestion(picked);
+    }
+  }
+  return '';
+}
+
+function clipQuestion(value: string): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  const chars = Array.from(clean);
+  if (chars.length <= 42) {
+    return clean;
+  }
+  return `${chars.slice(0, 41).join('')}…`;
 }
 
 async function mtime(file: string): Promise<number> {

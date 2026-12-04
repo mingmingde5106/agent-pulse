@@ -1,5 +1,6 @@
 import { execFile } from 'child_process';
-import { promises as fs } from 'fs';
+import { promises as fs, watch, type FSWatcher } from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { aggregate, createMemory } from './probes/aggregator';
@@ -38,6 +39,8 @@ let provider: SidebarProvider | undefined;
 let pet: PetHost | undefined;
 let notifyDir = '';
 const pendingNotices = new Map<AgentId, PendingNotice>();
+const watchers: FSWatcher[] = [];
+let wakeTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
   disposed = false;
@@ -79,11 +82,12 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   pet = new PetHost(context.globalStorageUri.fsPath, context.extensionPath, {
-    focus: (agentId) => { void focusApp(agentId); },
+    focus: (agentId, dialogId) => { void focusApp(agentId, dialogId); },
     wake: () => { void clearMute(context); },
     presence: (mode) => showPetBar(mode),
   });
   pet.start();
+  watchIndexes();
   void pollNow();
 }
 
@@ -93,6 +97,14 @@ export function deactivate(): void {
     clearTimeout(timer);
     timer = undefined;
   }
+  if (wakeTimer) {
+    clearTimeout(wakeTimer);
+    wakeTimer = undefined;
+  }
+  for (const watcher of watchers) {
+    watcher.close();
+  }
+  watchers.length = 0;
   pet?.dispose();
 }
 
@@ -374,13 +386,16 @@ async function toggleMute(context: vscode.ExtensionContext): Promise<void> {
   }
 }
 
-async function focusApp(agentId: AgentId): Promise<void> {
+async function focusApp(agentId: AgentId, dialogId?: string): Promise<void> {
   const agent = findAgent(agentId);
   if (!agent) {
     void vscode.window.showWarningMessage('状态尚未就绪，请稍后再试。');
     return;
   }
   if (agentId === 'codex') {
+    if (dialogId && await resumeCodex(dialogId)) {
+      return;
+    }
     try {
       await vscode.commands.executeCommand('workbench.action.terminal.focus');
       return;
@@ -448,7 +463,60 @@ function schedule(): void {
   if (timer) {
     clearTimeout(timer);
   }
-  timer = setTimeout(() => { void pollNow(); }, readInterval());
+  timer = setTimeout(() => { void pollNow(); }, nextDelay());
+}
+
+function nextDelay(): number {
+  const base = readInterval();
+  const payload = lastPayload;
+  if (!payload) {
+    return base;
+  }
+  const busy = payload.agents.some((agent) => agent.status === 'running'
+    || agent.status === 'waiting_approval'
+    || agent.dialogs.some((dialog) => dialog.status === 'running' || dialog.status === 'waiting_approval'));
+  return busy ? base : Math.max(base, 10000);
+}
+
+function watchIndexes(): void {
+  const home = os.homedir();
+  const targets = [
+    path.join(home, '.codex', 'session_index.jsonl'),
+    path.join(home, '.workbuddy', 'workbuddy.db'),
+    path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage', 'conversation-search.db'),
+    path.join(home, '.dsh', 'storages', 'session_projcache', 'sessions'),
+  ];
+  for (const target of targets) {
+    try {
+      const watcher = watch(target, () => wakeSoon());
+      watcher.on('error', () => undefined);
+      watchers.push(watcher);
+    } catch {
+      // 索引还不存在时，下一轮空闲轮询仍会扫到。
+    }
+  }
+}
+
+function wakeSoon(): void {
+  if (disposed || wakeTimer) {
+    return;
+  }
+  wakeTimer = setTimeout(() => {
+    wakeTimer = undefined;
+    void pollNow();
+  }, 800);
+}
+
+async function resumeCodex(dialogId: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9-]{16,80}$/.test(dialogId)) {
+    return false;
+  }
+  const script = `tell application "Terminal" to do script "codex resume ${dialogId}"`;
+  return new Promise((resolve) => {
+    execFile('osascript', ['-e', script], { timeout: 8000 }, (error) => {
+      resolve(!error);
+    });
+  });
 }
 
 function readInterval(): number {

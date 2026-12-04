@@ -4,6 +4,7 @@ import { createRequire } from 'module';
 import * as os from 'os';
 import * as path from 'path';
 import { AgentId, DialogInsight, truncateText } from '../types';
+import { describeCodexRollout, notedCodexRollout } from './fileProbe';
 import { inGb2312 } from './gb2312';
 import { scanHarness } from './harnessProbe';
 
@@ -30,7 +31,26 @@ interface RawDialog {
   title: string;
   lastActiveAt: number;
   forceHot?: boolean;
+  waiting?: boolean;
+  detail?: string;
 }
+
+const WORKBUDDY_RUNNING = new Set(['working', 'planning', 'running', 'generating']);
+const WORKBUDDY_WAITING = new Set([
+  'waiting',
+  'awaiting',
+  'awaiting_approval',
+  'needs_approval',
+  'pending_approval',
+  'waiting_confirm',
+  'blocked',
+  'input_required',
+]);
+
+const TRANSCRIPT_INDEX_MS = 30000;
+let transcriptPaths: { at: number; map: Map<string, string> } = { at: 0, map: new Map() };
+const cursorTailCache = new Map<string, { mtimeMs: number; pending: string; lastText: string }>();
+const codexCueCache = new Map<string, { mtimeMs: number; waiting: boolean; command: string; note: string }>();
 
 export async function probeDialogs(now: number): Promise<Record<AgentId, DialogInsight[]>> {
   const [cursor, codex, workbuddy, doubao, harness] = await Promise.all([
@@ -45,12 +65,23 @@ export async function probeDialogs(now: number): Promise<Record<AgentId, DialogI
 
 async function loadCursor(now: number): Promise<DialogInsight[]> {
   const rows = await readCursorRows();
-  const mtimes = await transcriptMtimes(rows.map((row) => row.id));
+  const info = await cursorTranscripts(rows.map((row) => row.id), now);
   return rows.map((row) => {
-    const fileMtime = mtimes.get(row.id) ?? 0;
+    const hit = info.get(row.id);
+    const fileMtime = hit?.mtimeMs ?? 0;
     const lastActiveAt = Math.max(row.lastActiveAt, fileMtime);
     const writing = fileMtime > 0 && now - fileMtime <= HOT_WINDOW_MS;
-    return toInsight('cursor', row.id, row.title, lastActiveAt, 0, now, writing, true);
+    return toInsight({
+      agentId: 'cursor',
+      id: row.id,
+      title: row.title,
+      lastActiveAt,
+      now,
+      hot: hit?.waiting !== true && writing,
+      exact: true,
+      waiting: hit?.waiting === true,
+      detail: hit?.detail ?? '',
+    });
   });
 }
 
@@ -61,7 +92,7 @@ async function loadCodex(now: number): Promise<DialogInsight[]> {
     ...rows.slice(0, LIST_LIMIT * 3).map((row) => row.id),
     ...running.keys(),
   ];
-  const touched = await codexUpdatedAt([...new Set(lookupIds)]);
+  const touched = await codexThreads([...new Set(lookupIds)]);
   for (const [id, started] of running) {
     if (!rows.some((row) => row.id === id)) {
       rows.push({
@@ -72,34 +103,76 @@ async function loadCodex(now: number): Promise<DialogInsight[]> {
       });
     }
   }
+  let newestId = '';
+  let newestAt = 0;
   for (const row of rows) {
     const started = running.get(row.id);
     if (started) {
-      row.lastActiveAt = started;
+      row.lastActiveAt = Math.max(row.lastActiveAt, started);
       row.forceHot = true;
-      continue;
+    } else {
+      const extra = touched.get(row.id)?.updatedAt ?? 0;
+      row.lastActiveAt = Math.max(row.lastActiveAt, extra);
+      row.forceHot = false;
     }
-    const extra = touched.get(row.id)?.updatedAt ?? 0;
-    row.lastActiveAt = Math.max(row.lastActiveAt, extra);
-    row.forceHot = false;
+    if (row.lastActiveAt >= newestAt) {
+      newestAt = row.lastActiveAt;
+      newestId = row.id;
+    }
   }
-  rows.sort((left, right) => Number(Boolean(right.forceHot)) - Number(Boolean(left.forceHot))
+  const cueIds = new Set<string>([...running.keys()]);
+  if (newestId) {
+    cueIds.add(newestId);
+  }
+  const notedId = await codexIdForRollout(notedCodexRollout(), rows, touched);
+  if (notedId) {
+    cueIds.add(notedId);
+  }
+  await Promise.all([...cueIds].map(async (id) => {
+    const row = rows.find((item) => item.id === id);
+    const rollout = safeRollout(touched.get(id)?.rollout ?? '');
+    if (!row || !rollout) {
+      return;
+    }
+    const cue = await cachedCodexCue(rollout);
+    const runningTurn = running.has(id);
+    if (cue.waiting) {
+      row.waiting = true;
+      row.forceHot = false;
+      row.detail = cue.command
+        ? `要跑 ${cue.command}`
+        : (cue.note ? `在等你确认：${cue.note}` : '在等你确认');
+      return;
+    }
+    if (runningTurn) {
+      row.forceHot = true;
+      row.detail = cue.command ? `正在跑 ${cue.command}` : '正在进行';
+      return;
+    }
+    const preview = touched.get(id)?.preview ?? '';
+    if (preview) {
+      row.detail = preview;
+    }
+  }));
+  rows.sort((left, right) => Number(Boolean(right.waiting)) - Number(Boolean(left.waiting))
+    || Number(Boolean(right.forceHot)) - Number(Boolean(left.forceHot))
     || right.lastActiveAt - left.lastActiveAt);
   const limited = rows.slice(0, LIST_LIMIT);
   if (limited.length > 0) {
     codexCache = limited;
   }
   const source = limited.length > 0 ? limited : codexCache;
-  return source.map((row) => toInsight(
-    'codex',
-    row.id,
-    row.title,
-    row.lastActiveAt,
-    0,
+  return source.map((row) => toInsight({
+    agentId: 'codex',
+    id: row.id,
+    title: row.title,
+    lastActiveAt: row.lastActiveAt,
     now,
-    row.forceHot === true,
-    true,
-  ));
+    hot: row.waiting !== true && row.forceHot === true,
+    exact: true,
+    waiting: row.waiting === true,
+    detail: row.detail ?? '',
+  }));
 }
 
 async function loadWorkbuddy(now: number): Promise<DialogInsight[]> {
@@ -123,10 +196,30 @@ async function loadWorkbuddy(now: number): Promise<DialogInsight[]> {
       workbuddyCache = rows;
     }
     const source = rows.length > 0 ? rows : workbuddyCache;
-    return source.map((row) => toInsight('workbuddy', row.id, row.title, row.lastActiveAt, 0, now, row.forceHot === true, true));
+    return source.map((row) => toInsight({
+      agentId: 'workbuddy',
+      id: row.id,
+      title: row.title,
+      lastActiveAt: row.lastActiveAt,
+      now,
+      hot: row.waiting !== true && row.forceHot === true,
+      exact: true,
+      waiting: row.waiting === true,
+      detail: row.detail ?? '',
+    }));
   } catch (error) {
     console.error('[AgentPulse] WorkBuddy 对话索引读取失败', error);
-    return workbuddyCache.map((row) => toInsight('workbuddy', row.id, row.title, row.lastActiveAt, 0, now, row.forceHot === true, true));
+    return workbuddyCache.map((row) => toInsight({
+      agentId: 'workbuddy',
+      id: row.id,
+      title: row.title,
+      lastActiveAt: row.lastActiveAt,
+      now,
+      hot: row.waiting !== true && row.forceHot === true,
+      exact: true,
+      waiting: row.waiting === true,
+      detail: row.detail ?? '',
+    }));
   }
 }
 
@@ -141,11 +234,16 @@ function parseWorkbuddy(stdout: string): RawDialog[] {
     if (!id || !title || !Number.isFinite(lastActiveAt)) {
       continue;
     }
+    const normalized = status.trim().toLowerCase();
+    const waiting = WORKBUDDY_WAITING.has(normalized);
+    const running = WORKBUDDY_RUNNING.has(normalized);
     rows.push({
       id,
       title,
       lastActiveAt,
-      forceHot: status === 'working' || status === 'planning',
+      forceHot: running,
+      waiting,
+      detail: waiting ? '在等你确认' : (running ? '正在进行' : ''),
     });
   }
   return rows;
@@ -159,13 +257,31 @@ async function loadHarness(now: number): Promise<DialogInsight[]> {
         id: row.id,
         title: row.title,
         lastActiveAt: row.lastActiveAt,
+        waiting: row.waiting,
+        forceHot: row.running,
+        detail: row.detail,
       }));
     }
-    return harnessCache.map((row) => toInsight('harness', row.id, row.title, row.lastActiveAt, 0, now, freshlyWritten(row.lastActiveAt, now), true));
+    return harnessCache.map((row) => harnessInsight(row, now));
   } catch (error) {
     console.error('[AgentPulse] DeepSeek Harness 对话索引读取失败', error);
-    return harnessCache.map((row) => toInsight('harness', row.id, row.title, row.lastActiveAt, 0, now, freshlyWritten(row.lastActiveAt, now), true));
+    return harnessCache.map((row) => harnessInsight(row, now));
   }
+}
+
+function harnessInsight(row: RawDialog, now: number): DialogInsight {
+  const writing = freshlyWritten(row.lastActiveAt, now);
+  return toInsight({
+    agentId: 'harness',
+    id: row.id,
+    title: row.title,
+    lastActiveAt: row.lastActiveAt,
+    now,
+    hot: row.waiting !== true && (row.forceHot === true || writing),
+    exact: true,
+    waiting: row.waiting === true,
+    detail: row.detail || (writing && row.waiting !== true ? '正在进行' : ''),
+  });
 }
 
 async function loadDoubao(now: number): Promise<DialogInsight[]> {
@@ -191,10 +307,22 @@ async function loadDoubao(now: number): Promise<DialogInsight[]> {
         }
       }
     }
-    return doubaoCache.map((row) => toInsight('doubao', row.id, row.title, 0, 0, now));
+    return doubaoCache.map((row) => toInsight({
+      agentId: 'doubao',
+      id: row.id,
+      title: row.title,
+      lastActiveAt: 0,
+      now,
+    }));
   } catch (error) {
     console.error('[AgentPulse] 豆包对话索引读取失败', error);
-    return doubaoCache.map((row) => toInsight('doubao', row.id, row.title, 0, 0, now));
+    return doubaoCache.map((row) => toInsight({
+      agentId: 'doubao',
+      id: row.id,
+      title: row.title,
+      lastActiveAt: 0,
+      now,
+    }));
   }
 }
 
@@ -300,35 +428,46 @@ function freshlyWritten(stamp: number, now: number): boolean {
   return stamp > 0 && now - stamp <= HOT_WINDOW_MS;
 }
 
-function toInsight(
-  agentId: AgentId,
-  id: string,
-  title: string,
-  lastActiveAt: number,
-  fileMtime: number,
-  now: number,
-  force = false,
-  exact = false,
-): DialogInsight {
-  const key = `${agentId}:${id}`;
-  const timed = (fileMtime > 0 && now - fileMtime <= HOT_WINDOW_MS)
-    || (lastActiveAt > 0 && now - lastActiveAt <= HOT_WINDOW_MS);
-  if (exact) {
-    if (!force) {
+interface InsightInput {
+  agentId: AgentId;
+  id: string;
+  title: string;
+  lastActiveAt: number;
+  now: number;
+  hot?: boolean;
+  exact?: boolean;
+  waiting?: boolean;
+  detail?: string;
+  fileMtime?: number;
+}
+
+function toInsight(input: InsightInput): DialogInsight {
+  const key = `${input.agentId}:${input.id}`;
+  const fileMtime = input.fileMtime ?? 0;
+  const timed = (fileMtime > 0 && input.now - fileMtime <= HOT_WINDOW_MS)
+    || (input.lastActiveAt > 0 && input.now - input.lastActiveAt <= HOT_WINDOW_MS);
+  const waiting = input.waiting === true;
+  const detail = truncateText((input.detail ?? '').replace(/\s+/g, ' ').trim(), 48);
+  if (input.exact) {
+    if (!input.hot) {
       stickyHot.delete(key);
     }
     return {
-      id,
-      title: truncateText(title.replace(/\s+/g, ' ').trim(), 48),
-      lastActiveAt,
-      hot: force,
+      id: input.id,
+      title: truncateText(input.title.replace(/\s+/g, ' ').trim(), 48),
+      lastActiveAt: input.lastActiveAt,
+      hot: waiting ? false : input.hot === true,
+      waiting,
+      detail,
     };
   }
   return {
-    id,
-    title: truncateText(title, 48),
-    lastActiveAt,
-    hot: rememberHot(key, force || timed, now),
+    id: input.id,
+    title: truncateText(input.title, 48),
+    lastActiveAt: input.lastActiveAt,
+    hot: waiting ? false : rememberHot(key, input.hot === true || timed, input.now),
+    waiting,
+    detail,
   };
 }
 
@@ -430,20 +569,56 @@ async function readCodexRows(): Promise<RawDialog[]> {
   }
 }
 
-async function transcriptMtimes(ids: string[]): Promise<Map<string, number>> {
-  const wanted = new Set(ids);
-  const found = new Map<string, number>();
+async function cursorTranscripts(
+  ids: string[],
+  now: number,
+): Promise<Map<string, { mtimeMs: number; waiting: boolean; detail: string }>> {
+  const wanted = new Set(ids.filter((id) => isSafeId(id)));
+  const found = new Map<string, { mtimeMs: number; waiting: boolean; detail: string }>();
   if (wanted.size === 0) {
     return found;
   }
+  const missing = [...wanted].some((id) => !transcriptPaths.map.has(id));
+  if (missing || now - transcriptPaths.at > TRANSCRIPT_INDEX_MS) {
+    transcriptPaths = { at: now, map: await indexTranscripts(wanted) };
+  }
+  await Promise.all([...wanted].map(async (id) => {
+    const file = transcriptPaths.map.get(id);
+    if (!file) {
+      return;
+    }
+    try {
+      const stat = await fs.stat(file);
+      const ageMs = Math.max(0, now - stat.mtimeMs);
+      const cached = cursorTailCache.get(file);
+      const facts = cached && cached.mtimeMs === stat.mtimeMs
+        ? cached
+        : await readCursorFacts(file, stat.mtimeMs);
+      found.set(id, {
+        mtimeMs: stat.mtimeMs,
+        ...cursorCue(facts.pending, facts.lastText, ageMs),
+      });
+    } catch {
+      // 这条记录暂时读不到。
+    }
+  }));
+  return found;
+}
+
+async function indexTranscripts(wanted: Set<string>): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
   const root = path.join(os.homedir(), '.cursor', 'projects');
   let projects: string[] = [];
   try {
-    projects = await fs.readdir(root);
+    const entries = await fs.readdir(root, { withFileTypes: true });
+    projects = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).slice(0, 80);
   } catch {
     return found;
   }
-  await Promise.all(projects.slice(0, 80).map(async (project) => {
+  await Promise.all(projects.map(async (project) => {
+    if (project === '.' || project === '..' || project.includes('/') || project.includes('\0')) {
+      return;
+    }
     const dir = path.join(root, project, 'agent-transcripts');
     let entries: string[] = [];
     try {
@@ -451,12 +626,18 @@ async function transcriptMtimes(ids: string[]): Promise<Map<string, number>> {
     } catch {
       return;
     }
-    await Promise.all(entries.filter((id) => wanted.has(id)).map(async (id) => {
+    await Promise.all(entries.filter((id) => wanted.has(id) && isSafeId(id)).map(async (id) => {
+      const file = path.join(dir, id, `${id}.jsonl`);
       try {
-        const stat = await fs.stat(path.join(dir, id, `${id}.jsonl`));
-        const prev = found.get(id) ?? 0;
-        if (stat.mtimeMs > prev) {
-          found.set(id, stat.mtimeMs);
+        const stat = await fs.stat(file);
+        const prev = found.get(id);
+        if (!prev) {
+          found.set(id, file);
+          return;
+        }
+        const previous = await fs.stat(prev);
+        if (stat.mtimeMs >= previous.mtimeMs) {
+          found.set(id, file);
         }
       } catch {
         // 这个对话没有落盘记录。
@@ -464,6 +645,104 @@ async function transcriptMtimes(ids: string[]): Promise<Map<string, number>> {
     }));
   }));
   return found;
+}
+
+async function readCursorFacts(file: string, mtimeMs: number): Promise<{ pending: string; lastText: string }> {
+  const tail = await readTail(file, 16384);
+  const facts = { mtimeMs, ...inspectCursorTail(tail.toString('utf8')) };
+  cursorTailCache.set(file, facts);
+  if (cursorTailCache.size > 40) {
+    const oldest = cursorTailCache.keys().next().value;
+    if (oldest) {
+      cursorTailCache.delete(oldest);
+    }
+  }
+  return facts;
+}
+
+function cursorCue(pending: string, lastText: string, ageMs: number): { waiting: boolean; detail: string } {
+  if (pending && ageMs > 8000) {
+    return { waiting: true, detail: `要跑 ${pending}` };
+  }
+  if (ageMs <= HOT_WINDOW_MS) {
+    return { waiting: false, detail: pending ? `正在跑 ${pending}` : (lastText || '正在进行') };
+  }
+  return { waiting: false, detail: lastText };
+}
+
+function inspectCursorTail(text: string): { pending: string; lastText: string } {
+  const events: Array<Record<string, unknown>> = [];
+  for (const line of text.split(/\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{')) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        events.push(parsed as Record<string, unknown>);
+      }
+    } catch {
+      // 半行忽略。
+    }
+  }
+  let pending = '';
+  let lastText = '';
+  let ended = false;
+  for (const event of events.slice(-40)) {
+    if (event.type === 'turn_ended') {
+      pending = '';
+      ended = true;
+      continue;
+    }
+    if (event.role === 'user') {
+      pending = '';
+      ended = false;
+      continue;
+    }
+    if (event.role !== 'assistant') {
+      continue;
+    }
+    const message = event.message;
+    if (!message || typeof message !== 'object') {
+      continue;
+    }
+    const content = (message as { content?: unknown }).content;
+    if (!Array.isArray(content)) {
+      continue;
+    }
+    ended = false;
+    let shell = '';
+    for (const part of content) {
+      if (!part || typeof part !== 'object') {
+        continue;
+      }
+      const block = part as { type?: unknown; text?: unknown; name?: unknown; input?: unknown };
+      if (block.type === 'text' && typeof block.text === 'string') {
+        lastText = block.text;
+      }
+      if (block.type === 'tool_use' && typeof block.name === 'string' && block.name.toLowerCase() === 'shell') {
+        shell = commandLine(block.input);
+      }
+    }
+    pending = shell;
+  }
+  if (ended) {
+    pending = '';
+  }
+  return { pending, lastText: oneLine(lastText) };
+}
+
+function commandLine(input: unknown): string {
+  if (!input || typeof input !== 'object') {
+    return '';
+  }
+  const command = (input as { command?: unknown }).command;
+  return typeof command === 'string' ? oneLine(command) : '';
+}
+
+function oneLine(value: string): string {
+  return truncateText(value.replace(/[\u0000-\u001f]+/g, ' '), 42);
 }
 
 async function codexRunningTurns(): Promise<Map<string, number>> {
@@ -496,9 +775,86 @@ async function codexRunningTurns(): Promise<Map<string, number>> {
   }
 }
 
-async function codexUpdatedAt(ids: string[]): Promise<Map<string, { title: string; updatedAt: number }>> {
-  const found = new Map<string, { title: string; updatedAt: number }>();
-  const unique = [...new Set(ids.filter((id) => id.length > 8))];
+interface CodexThreadRow {
+  title: string;
+  updatedAt: number;
+  rollout: string;
+  preview: string;
+}
+
+function parseCodexThreadLine(line: string): { id: string; thread: CodexThreadRow } | null {
+  const [id, title, stamp, rollout, preview] = line.split('\u001f');
+  if (!id || !isSafeId(id)) {
+    return null;
+  }
+  return {
+    id,
+    thread: {
+      title: (title || '').replace(/\s+/g, ' ').trim(),
+      updatedAt: asMs(Number(stamp)),
+      rollout: rollout || '',
+      preview: truncateText((preview || '').replace(/\s+/g, ' ').trim(), 42),
+    },
+  };
+}
+
+async function codexIdForRollout(
+  file: string,
+  rows: RawDialog[],
+  touched: Map<string, CodexThreadRow>,
+): Promise<string> {
+  const noted = safeRollout(file);
+  if (!noted) {
+    return '';
+  }
+  for (const [id, thread] of touched) {
+    if (safeRollout(thread.rollout) === noted) {
+      return id;
+    }
+  }
+  const extra = await codexThreadByRollout(noted);
+  if (!extra) {
+    return '';
+  }
+  touched.set(extra.id, extra.thread);
+  if (!rows.some((row) => row.id === extra.id)) {
+    rows.push({
+      id: extra.id,
+      title: extra.thread.title || 'Codex 对话',
+      lastActiveAt: extra.thread.updatedAt,
+    });
+  }
+  return extra.id;
+}
+
+async function codexThreadByRollout(file: string): Promise<{ id: string; thread: CodexThreadRow } | null> {
+  const db = path.join(os.homedir(), '.codex', 'state_5.sqlite');
+  const escaped = file.replace(/'/g, "''");
+  try {
+    const stdout = await sqlite(
+      db,
+      [
+        'SELECT id,',
+        "replace(replace(title, char(10), ' '), char(13), ' '),",
+        'updated_at_ms,',
+        'rollout_path,',
+        "replace(replace(substr(preview, 1, 80), char(10), ' '), char(31), ' ')",
+        'FROM threads',
+        `WHERE rollout_path = '${escaped}'`,
+        'LIMIT 1',
+      ].join(' '),
+    );
+    const line = stdout.split(/\n/).find((item) => item.trim());
+    return line ? parseCodexThreadLine(line) : null;
+  } catch (error) {
+    console.error('[AgentPulse] Codex 会话路径读取失败', error);
+    return null;
+  }
+}
+
+async function codexThreads(ids: string[]): Promise<Map<string, CodexThreadRow>> {
+  const found = new Map<string, CodexThreadRow>();
+  const unique = [...new Set(ids.filter((id) => isSafeId(id) && id.length > 8))];
   if (unique.length === 0) {
     return found;
   }
@@ -507,23 +863,67 @@ async function codexUpdatedAt(ids: string[]): Promise<Map<string, { title: strin
   try {
     const stdout = await sqlite(
       db,
-      `SELECT id, replace(replace(title, char(10), ' '), char(13), ' '), updated_at_ms FROM threads WHERE id IN (${list})`,
+      [
+        'SELECT id,',
+        "replace(replace(title, char(10), ' '), char(13), ' '),",
+        'updated_at_ms,',
+        'rollout_path,',
+        "replace(replace(substr(preview, 1, 80), char(10), ' '), char(31), ' ')",
+        `FROM threads WHERE id IN (${list})`,
+      ].join(' '),
     );
     for (const line of stdout.split(/\n/)) {
       if (!line.trim()) {
         continue;
       }
-      const [id, title, stamp] = line.split('\u001f');
-      const updatedAt = asMs(Number(stamp));
-      if (!id) {
+      const parsed = parseCodexThreadLine(line);
+      if (!parsed) {
         continue;
       }
-      found.set(id, { title: (title || '').replace(/\s+/g, ' ').trim(), updatedAt });
+      found.set(parsed.id, parsed.thread);
     }
   } catch (error) {
     console.error('[AgentPulse] Codex 会话时间读取失败', error);
   }
   return found;
+}
+
+async function cachedCodexCue(file: string): Promise<{ waiting: boolean; command: string; note: string }> {
+  try {
+    const stat = await fs.stat(file);
+    const cached = codexCueCache.get(file);
+    if (cached && cached.mtimeMs === stat.mtimeMs) {
+      return cached;
+    }
+    const cue = await describeCodexRollout(file);
+    const stored = { mtimeMs: stat.mtimeMs, ...cue };
+    codexCueCache.set(file, stored);
+    if (codexCueCache.size > 20) {
+      const oldest = codexCueCache.keys().next().value;
+      if (oldest) {
+        codexCueCache.delete(oldest);
+      }
+    }
+    return stored;
+  } catch {
+    return { waiting: false, command: '', note: '' };
+  }
+}
+
+function safeRollout(file: string): string {
+  if (!file || file.includes('\0')) {
+    return '';
+  }
+  const root = path.join(os.homedir(), '.codex');
+  const resolved = path.resolve(file);
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+    return '';
+  }
+  return resolved.endsWith('.jsonl') ? resolved : '';
+}
+
+function isSafeId(value: string): boolean {
+  return /^[A-Za-z0-9._-]{1,80}$/.test(value);
 }
 
 function asMs(value: number): number {

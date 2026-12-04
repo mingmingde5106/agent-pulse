@@ -50,11 +50,15 @@ interface PetPosition {
 
 export interface PetDialog {
   id: string;
+  dialogId: string;
   agentId: AgentId;
   title: string;
   status: PetDialogStatus;
   time: string;
   preview: string;
+  detail: string;
+  /** 能回到这一条对话本身。做不到的应用只打开窗口。 */
+  open: boolean;
   activeAt: number;
 }
 
@@ -78,7 +82,7 @@ interface ReadLedger {
 }
 
 interface PetHandlers {
-  focus(agentId: AgentId): void;
+  focus(agentId: AgentId, dialogId?: string): void;
   wake(): void;
   presence(mode: Presence): void;
 }
@@ -367,7 +371,8 @@ export class PetHost {
 
   private async runCommand(command: PetCommand): Promise<void> {
     if (command.type === 'focus' && isAgentId(command.agentId)) {
-      this.handlers.focus(command.agentId);
+      const dialogId = typeof command.dialogId === 'string' ? command.dialogId : undefined;
+      this.handlers.focus(command.agentId, dialogId);
       return;
     }
     if (command.type === 'dnd') {
@@ -567,13 +572,17 @@ export class PetHost {
 function dialogsOf(agent: AgentSnapshot): PetDialog[] {
   return agent.dialogs.map((dialog) => {
     const status = toPetStatus(dialog);
+    const detail = (dialog.detail || '').replace(/\s+/g, ' ').trim();
     return {
       id: dialogKey(agent.id, dialog.id),
+      dialogId: dialog.id,
       agentId: agent.id,
       title: dialog.title,
       status,
       time: dialog.lastActiveText === '无记录' ? '—' : dialog.lastActiveText,
-      preview: previewFor(status),
+      detail,
+      preview: detail || previewFor(status),
+      open: agent.id === 'codex',
       activeAt: dialog.lastActiveAt,
     };
   });
@@ -686,6 +695,7 @@ interface WorkFile {
 interface PetCommand {
   type?: unknown;
   agentId?: unknown;
+  dialogId?: unknown;
   x?: unknown;
   y?: unknown;
   id?: unknown;

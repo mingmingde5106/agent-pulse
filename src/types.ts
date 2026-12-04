@@ -36,6 +36,8 @@ export interface DialogSnapshot {
   lastActiveAt: number;
   lastActiveText: string;
   seen: boolean;
+  /** 要跑的命令、要回答的问题，或刚做完的一句。 */
+  detail: string;
 }
 
 export interface DialogInsight {
@@ -43,6 +45,9 @@ export interface DialogInsight {
   title: string;
   lastActiveAt: number;
   hot: boolean;
+  /** 这条对话自己卡在确认上。 */
+  waiting: boolean;
+  detail: string;
 }
 
 export interface DashboardSummary {

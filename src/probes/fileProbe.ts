@@ -11,6 +11,12 @@ import {
 } from '../types';
 import { scanHarness } from './harnessProbe';
 
+let latestCodexRollout = '';
+
+export function notedCodexRollout(): string {
+  return latestCodexRollout;
+}
+
 export async function probeFiles(
   processes: Record<AgentId, ProcessAggregate>,
   cpuActiveThreshold: number,
@@ -118,20 +124,29 @@ async function probeCodex(
 
   const newest = await findNewestJsonl(dir);
   if (!newest) {
+    latestCodexRollout = '';
     insight.taskSummary = proc.pidCount > 0 ? 'Codex 会话监控中' : '未发现 Codex 会话日志';
     return insight;
   }
+  latestCodexRollout = newest.file;
 
   insight.lastWriteAt = newest.mtimeMs;
-  const tail = await readTail(newest.file, 4096);
+  const tail = await readTail(newest.file, 16384);
   const event = interpretCodexTail(tail.text, tail.trimmedPartial);
-  const stalled = now - newest.mtimeMs > 8000;
+  const cue = cueFromRollout(tail.text, tail.trimmedPartial);
+  const ageMs = now - newest.mtimeMs;
+  const stalled = ageMs > 8000 && ageMs < 90000;
   const notIdle = proc.cpuPercent >= 3 || proc.hasActiveNetwork;
   const quietEnough = proc.cpuPercent < cpuActiveThreshold;
-  insight.hasOpenSession = event.openSession;
+  insight.hasOpenSession = event.openSession || cue.waiting;
   insight.isWaitingApproval =
-    event.waiting || (stalled && proc.pidCount > 0 && notIdle && quietEnough);
-  insight.taskSummary = buildCodexSummary(event, insight.isWaitingApproval, proc.pidCount > 0);
+    cue.waiting || (stalled && proc.pidCount > 0 && notIdle && quietEnough);
+  if (cue.waiting) {
+    const reason = cue.command || cue.note;
+    insight.taskSummary = truncateText(reason ? `等待确认: ${reason}` : '正在等待命令执行确认', 60);
+  } else {
+    insight.taskSummary = buildCodexSummary(event, insight.isWaitingApproval, proc.pidCount > 0);
+  }
   return insight;
 }
 
@@ -219,6 +234,81 @@ interface CodexEvent {
   text: string;
   waiting: boolean;
   openSession: boolean;
+}
+
+export interface CodexCue {
+  waiting: boolean;
+  command: string;
+  note: string;
+}
+
+export async function describeCodexRollout(file: string): Promise<CodexCue> {
+  try {
+    const tail = await readTail(file, 16384);
+    return cueFromRollout(tail.text, tail.trimmedPartial);
+  } catch {
+    return { waiting: false, command: '', note: '' };
+  }
+}
+
+function cueFromRollout(text: string, trimmedPartial: boolean): CodexCue {
+  let lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (trimmedPartial && lines.length > 1) {
+    lines = lines.slice(1);
+  }
+  const recent: Array<Record<string, unknown>> = [];
+  for (const line of lines) {
+    try {
+      const parsed = JSON.parse(line) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        recent.push(parsed as Record<string, unknown>);
+      }
+    } catch {
+      // 半行忽略。
+    }
+  }
+  let command = '';
+  let pending = false;
+  let approval = false;
+  let note = '';
+  for (const record of recent.slice(-8)) {
+    const payload = record.payload && typeof record.payload === 'object'
+      ? record.payload as Record<string, unknown>
+      : record;
+    const type = typeof payload.type === 'string' ? payload.type : '';
+    const status = typeof payload.status === 'string' ? payload.status : '';
+    const name = typeof payload.name === 'string' ? payload.name : '';
+    const kind = `${type} ${status} ${name}`.toLowerCase();
+    if (type === 'item_completed' || type === 'custom_tool_call_output' || /turn_complete|task_complete|session_end/.test(kind)) {
+      pending = false;
+      approval = false;
+      continue;
+    }
+    if (/approval|request_user_input|needs_approval|待确认|等待确认/.test(kind)) {
+      approval = true;
+      note = firstPlainText(payload) || note;
+    }
+    if (type === 'custom_tool_call' && name === 'exec') {
+      const input = typeof payload.input === 'string' ? payload.input : '';
+      const first = input.split(/\r?\n/).map((item) => item.trim()).find((item) => item && !item.startsWith('{') && !item.startsWith('[')) || '';
+      if (first) {
+        command = first;
+      }
+      const done = status === 'completed' || status === 'failed' || status === 'cancelled';
+      pending = !done;
+    }
+  }
+  return {
+    waiting: approval || pending,
+    command: truncateText(command.replace(/\s+/g, ' ').trim(), 42),
+    note: truncateText(note, 42),
+  };
+}
+
+function firstPlainText(value: unknown): string {
+  const texts: string[] = [];
+  collectTexts(value, 0, texts);
+  return texts.find((item) => item.length > 1 && !item.startsWith('{') && !item.startsWith('[')) || '';
 }
 
 function interpretCodexTail(text: string, trimmedPartial: boolean): CodexEvent {

@@ -107,7 +107,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .badge.is-dot{width:11px;min-width:11px;height:11px;padding:0;top:2px;right:2px}
 .badge.is-live{animation:dotblink 1.25s ease-in-out infinite}
 @keyframes dotblink{0%,100%{opacity:1;transform:none}50%{opacity:.25;transform:scale(.78)}}
-.bubble{position:absolute;bottom:72px;right:80px;white-space:nowrap;z-index:22;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(20,24,40,.14);opacity:0;transform:translateX(9px) scale(.96);pointer-events:none;transition:opacity .32s var(--ease),transform .42s var(--ease)}
+.bubble{position:absolute;bottom:72px;right:80px;max-width:280px;white-space:normal;z-index:22;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(20,24,40,.14);opacity:0;transform:translateX(9px) scale(.96);pointer-events:none;transition:opacity .32s var(--ease),transform .42s var(--ease)}
 .bubble.is-visible{opacity:1;transform:none}
 .bubble::after{content:"";position:absolute;right:-6px;bottom:16px;width:11px;height:11px;background:var(--panel);border-right:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
 .bubble b{display:block;font-size:13px;font-weight:650}
@@ -115,7 +115,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bot-wrap.flip .bubble{left:80px;right:auto}
 .bot-wrap.flip .bubble::after{left:-6px;right:auto;border-right:0;border-top:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
 .bot-wrap.is-open .bubble{opacity:0}
-.popover{position:absolute;bottom:80px;right:0;width:334px;max-height:min(486px,72vh);overflow-y:auto;z-index:24;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-pop);opacity:0;transform:scale(.92) translateY(10px);transform-origin:bottom right;pointer-events:none;transition:opacity .28s var(--ease),transform .44s var(--ease)}
+.popover{position:absolute;bottom:80px;right:0;width:334px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-pop);opacity:0;transform:scale(.92) translateY(10px);transform-origin:bottom right;pointer-events:none;transition:opacity .28s var(--ease),transform .44s var(--ease)}
 .popover.is-open{opacity:1;transform:none;pointer-events:auto}
 .popover::after{content:"";position:absolute;bottom:-7px;right:22px;width:13px;height:13px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
 .bot-wrap.flip .popover{left:0;right:auto;transform-origin:bottom left}
@@ -371,7 +371,7 @@ const QUIPS = [
   { when: () => true, title: '贴着边', detail: '不挡你的字' },
 ];
 const HOUR_MS = 60 * 60 * 1000;
-const ui = { pop: false, more: false, main: false, menu: false, settings: false, skinOpen: false, view: 'now', filter: 'all', collapsed: new Set(), placed: false, visual: 'idle', prevBot: '', needsKey: '', runKey: '', held: new Map(), wasUnread: new Set(), unreadReady: false, emptyUntil: 0, bootedAt: Date.now(), markedHour: 0, quipAt: 0, quipIndex: 0, lastStatusBubble: 0, restSpokenAt: 0 };
+const ui = { pop: false, more: false, main: false, menu: false, settings: false, skinOpen: false, view: 'now', filter: 'all', collapsed: new Set(), placed: false, visual: 'idle', prevBot: '', needsKey: '', runKey: '', held: new Map(), wasUnread: new Set(), unreadReady: false, emptyUntil: 0, bootedAt: Date.now(), markedHour: 0, quipAt: 0, quipIndex: 0, lastStatusBubble: 0, restSpokenAt: 0, dragging: false };
 let live = { bot: 'idle', dndTimed: false, syncedText: '刚刚同步', position: null, presence: 'running', skin: 'a', reminders: REMIND_DEFAULT, wellness: { workMs: 0, idleMs: -1, markedHour: 0, quipAt: 0, quipIndex: 0 }, agents: [], dialogs: [] };
 const $ = (sel) => document.querySelector(sel);
 const wrap = $('#botWrap');
@@ -405,20 +405,110 @@ function defaultPos() {
   const w = num(q.get('pw'));
   const h = num(q.get('ph'));
   if (w && h) return { x: num(q.get('px')) + w - 62 - 46, y: num(q.get('py')) + h - 62 - 96 };
-  return { x: window.innerWidth - 62 - 46, y: window.innerHeight - 62 - 96 };
+  const desk = desktopBounds();
+  return { x: desk.x + desk.w - 62 - 46, y: desk.y + desk.h - 62 - 96 };
+}
+function desktopBounds() {
+  const list = screenList();
+  let x = Infinity;
+  let y = Infinity;
+  let right = 0;
+  let bottom = 0;
+  list.forEach((screen) => {
+    x = Math.min(x, screen.x);
+    y = Math.min(y, screen.y);
+    right = Math.max(right, screen.x + screen.w);
+    bottom = Math.max(bottom, screen.y + screen.h);
+  });
+  return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
+}
+let place = { x: 80, y: 80 };
+let frame = { x: 0, y: 0, w: 0, h: 0 };
+let posted = null;
+function clampPlace(x, y) {
+  const screen = screenAt(x, y);
+  const minX = screen.x + 8;
+  const maxX = Math.max(minX, screen.x + screen.w - 62 - 12);
+  const minY = screen.y + 8;
+  const maxY = Math.max(minY, screen.y + screen.h - 62 - 12);
+  return { x: Math.max(minX, Math.min(maxX, x)), y: Math.max(minY, Math.min(maxY, y)) };
 }
 function setPos(x, y) {
-  const maxL = window.innerWidth - 62 - 12;
-  const maxT = window.innerHeight - 62 - 12;
-  x = Math.max(8, Math.min(maxL, x));
-  y = Math.max(8, Math.min(maxT, y));
-  wrap.style.left = x + 'px';
-  wrap.style.top = y + 'px';
-  const screen = screenAt(x, y);
-  wrap.classList.toggle('flip', x - screen.x < 360);
-  wrap.classList.toggle('below', y - screen.y < 500);
+  if (ui.dragging) {
+    const desk = desktopBounds();
+    place = {
+      x: Math.max(desk.x + 8, Math.min(desk.x + desk.w - 74, x)),
+      y: Math.max(desk.y + 8, Math.min(desk.y + desk.h - 74, y)),
+    };
+  } else {
+    place = clampPlace(x, y);
+  }
+  const screen = screenAt(place.x, place.y);
+  wrap.classList.toggle('flip', place.x - screen.x < 360);
+  wrap.classList.toggle('below', place.y - screen.y < 500);
+  fitWindow();
+}
+function clientToGlobal(clientX, clientY) {
+  return { x: frame.x + clientX, y: frame.y + clientY };
+}
+function neededRect() {
+  if (live.presence && live.presence !== 'running') return { x: place.x, y: place.y, w: 8, h: 8 };
+  if (ui.dragging) return desktopBounds();
+  const screen = screenAt(place.x, place.y);
+  if (ui.main) return { x: screen.x, y: screen.y, w: screen.w, h: screen.h };
+  const flip = place.x - screen.x < 360;
+  const below = place.y - screen.y < 500;
+  const popMax = Math.min(486, Math.max(220, screen.h * 0.72));
+  wrap.style.setProperty('--pop-max', popMax + 'px');
+  let x = place.x - 36;
+  let y = place.y - 40;
+  let right = place.x + 62 + 36;
+  let bottom = place.y + 62 + 44;
+  if ($('#bubble').classList.contains('is-visible')) {
+    if (flip) right = Math.max(right, place.x + 80 + 280);
+    else x = Math.min(x, place.x + 62 - 80 - 280);
+    y = Math.min(y, place.y - 78);
+  }
+  if (ui.pop) {
+    if (flip) right = Math.max(right, place.x + 350);
+    else x = Math.min(x, place.x + 62 - 342);
+    if (below) bottom = Math.max(bottom, place.y + 80 + popMax);
+    else y = Math.min(y, place.y + 62 - 80 - popMax);
+  }
+  if (ui.menu) {
+    if (flip) right = Math.max(right, place.x + 200);
+    else x = Math.min(x, place.x + 62 - 200);
+    y = Math.min(y, place.y - 210);
+  }
+  x = Math.max(screen.x, x);
+  y = Math.max(screen.y, y);
+  right = Math.min(screen.x + screen.w, right);
+  bottom = Math.min(screen.y + screen.h, bottom);
+  x = Math.min(x, place.x);
+  y = Math.min(y, place.y);
+  right = Math.max(right, place.x + 62);
+  bottom = Math.max(bottom, place.y + 62);
+  return { x: Math.round(x), y: Math.round(y), w: Math.max(8, Math.round(right - x)), h: Math.max(8, Math.round(bottom - y)) };
+}
+function fitWindow() {
+  const next = neededRect();
+  frame = next;
+  wrap.style.left = (place.x - frame.x) + 'px';
+  wrap.style.top = (place.y - frame.y) + 'px';
+  const same = posted && Math.abs(posted.x - next.x) < 1 && Math.abs(posted.y - next.y) < 1 && Math.abs(posted.w - next.w) < 1 && Math.abs(posted.h - next.h) < 1;
+  if (!same) {
+    posted = next;
+    const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
+    if (handler) handler.postMessage({ type: 'frame', x: next.x, y: next.y, w: next.w, h: next.h });
+  }
   publishHits();
 }
+window.petOutside = () => {
+  if (ui.dragging) return;
+  if (ui.main) closeMain();
+  else if (ui.menu) { hideMenu(); fitWindow(); }
+  else if (ui.pop) closePop();
+};
 
 let bubbleTimer;
 function showBubble(title, detail, kind) {
@@ -432,13 +522,25 @@ function showBubble(title, detail, kind) {
   node.innerHTML = detail ? `<b>${esc(title)}</b><small>${esc(detail)}</small>` : `<b>${esc(title)}</b>`;
   node.classList.add('is-visible');
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(() => node.classList.remove('is-visible'), 6000);
+  bubbleTimer = setTimeout(() => { node.classList.remove('is-visible'); fitWindow(); }, 6000);
   if (!wellness) ui.lastStatusBubble = Date.now();
+  fitWindow();
   return true;
 }
 function hideBubble() {
   clearTimeout(bubbleTimer);
   $('#bubble').classList.remove('is-visible');
+  fitWindow();
+}
+function attentionBubble(rows, fallback) {
+  const first = rows[0];
+  if (!first) return;
+  const name = plat(first.agentId).name;
+  const detail = (first.detail || first.preview || '').trim();
+  const generic = !detail || detail === '正在进行' || detail === '有一件事等你确认' || detail === '跑完了，点知道了就放下' || detail === '已读' || detail === '在等你确认';
+  const headline = generic ? fallback : (detail.startsWith(name) ? detail : `${name} ${detail}`);
+  const more = rows.length > 1 ? `${first.title}，还有 ${rows.length - 1} 个` : first.title;
+  showBubble(headline, more);
 }
 let toastTimer;
 function toast(message) {
@@ -554,7 +656,7 @@ function renderPopover() {
   const row = (item) => {
     const tone = item.status === 'unread' || item.status === 'needs' ? ' needs' : '';
     const ackBtn = item.status === 'needs' ? '<span class="p-arrow">↗</span>' : `<button type="button" class="ack" data-pop="ack" data-id="${esc(item.id)}">知道了</button>`;
-    return `<div class="p-item${tone}">${badge(item.agentId)}<button class="p-main" data-pop="item" data-agent="${esc(item.agentId)}"><b>${esc(item.title)}</b><small>${esc(item.preview)}</small></button>${ackBtn}</div>`;
+    return `<div class="p-item${tone}">${badge(item.agentId)}<button class="p-main" data-pop="item" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><b>${esc(item.title)}</b><small>${esc(item.preview)}</small></button>${ackBtn}</div>`;
   };
   const title = [
     running.length ? `${running.length} 个正在进行` : '',
@@ -612,7 +714,7 @@ function platGrid() {
     return `<div class="plat">${badge(agent.id)}<span>${esc(agent.name)}</span><em class="dot" style="background:${color}"></em></div>`;
   }).join('')}</div>`;
 }
-function openPop() { ui.pop = true; hideMenu(); wrap.classList.add('is-open'); paintBot(ui.visual); $('#popover').classList.add('is-open'); $('#catch').classList.add('is-on'); hideBubble(); renderPopover(); publishHits(); }
+function openPop() { ui.pop = true; hideMenu(); wrap.classList.add('is-open'); paintBot(ui.visual); $('#popover').classList.add('is-open'); $('#catch').classList.add('is-on'); hideBubble(); renderPopover(); fitWindow(); }
 function closePop() {
   const was = ui.pop;
   ui.pop = false;
@@ -620,7 +722,7 @@ function closePop() {
   $('#popover').classList.remove('is-open');
   $('#catch').classList.remove('is-on');
   paintBot(ui.visual);
-  publishHits();
+  fitWindow();
   if (was) considerWellness();
 }
 function togglePop() { ui.pop ? closePop() : openPop(); }
@@ -635,7 +737,7 @@ function renderNow() {
     : ui.filter === 'unread' ? unread
     : [...needsDialogs(), ...runningDialogs(), ...unread];
   const chip = (key, label, count) => `<button class="chip${ui.filter === key ? ' is-active' : ''}" data-action="filter" data-filter="${key}">${label}${count !== undefined ? ` · ${count}` : ''}</button>`;
-  const row = (item, quietRow) => `<div class="row${item.status === 'needs' ? ' row-needs' : ''}${item.status === 'unread' ? ' row-unread' : ''}${quietRow ? ' row-read' : ''}" data-action="open" data-agent="${esc(item.agentId)}">${badge(item.agentId)}<span class="row-main"><span class="row-title">${esc(item.title)}</span><span class="row-preview">${esc(item.preview)}</span></span><span class="row-side">${statusHTML(item.status)}<span class="row-time">${esc(item.time)}</span>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}</span></div>`;
+  const row = (item, quietRow) => `<div class="row${item.status === 'needs' ? ' row-needs' : ''}${item.status === 'unread' ? ' row-unread' : ''}${quietRow ? ' row-read' : ''}" data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}">${badge(item.agentId)}<span class="row-main"><span class="row-title">${esc(item.title)}</span><span class="row-preview">${esc(item.preview)}</span></span><span class="row-side">${statusHTML(item.status)}<span class="row-time">${esc(item.time)}</span>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}</span></div>`;
   $('#view-now').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">此刻</h1><p class="sub"><span class="warm">${needsCount} 个在等你</span> · ${runningCount} 个在跑 · ${unread.length} 个跑完未读</p></div><div class="now-sync">${esc(live.syncedText)}</div></div><div class="chips">${chip('all', '全部')}${chip('running', '在跑', runningCount)}${chip('unread', '跑完', unread.length)}</div><div class="stream">${visible.map((item) => row(item, false)).join('') || '<p class="sub">这里暂时没有对话。</p>'}</div>${reads.length && ui.filter === 'all' ? `<div class="section-label">已读</div><div class="stream">${reads.map((item) => row(item, true)).join('')}</div>` : ''}</div>`;
 }
 function renderGlance() {
@@ -644,7 +746,7 @@ function renderGlance() {
     const active = items.filter((item) => item.status !== 'read').length;
     const hasNeeds = items.some((item) => item.status === 'needs' || item.status === 'unread');
     const collapsed = ui.collapsed.has(agent.id);
-    const rows = items.map((item) => `<div class="g-item${item.status === 'read' ? ' row-read' : ''}" data-action="g-item" data-id="${esc(item.id)}"><div class="g-line"><span class="g-title">${esc(item.title)}</span>${statusHTML(item.status)}<span class="g-time">${esc(item.time)}</span></div><div class="g-detail"><p>${esc(item.preview)}</p>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}<button class="link-btn" data-action="open" data-agent="${esc(item.agentId)}">继续这个对话 ↗</button></div></div>`).join('') || '<div class="g-item"><div class="g-line"><span class="g-title">暂时没有对话</span></div></div>';
+    const rows = items.map((item) => `<div class="g-item${item.status === 'read' ? ' row-read' : ''}" data-action="g-item" data-id="${esc(item.id)}"><div class="g-line"><span class="g-title">${esc(item.title)}</span>${statusHTML(item.status)}<span class="g-time">${esc(item.time)}</span></div><div class="g-detail"><p>${esc(item.preview)}</p>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}<button class="link-btn" data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}">${openLabel(item)}</button></div></div>`).join('') || '<div class="g-item"><div class="g-line"><span class="g-title">暂时没有对话</span></div></div>';
     return `<div class="group${collapsed ? ' is-collapsed' : ''}"><button class="group-head" data-action="toggle-group" data-agent="${esc(agent.id)}">${badge(agent.id)}<span class="group-name">${esc(agent.name)}</span>${hasNeeds ? '<span class="group-flag"></span>' : ''}<span class="group-count">${active} 个还没放下</span><span class="chev">⌄</span></button><div class="group-items">${rows}</div></div>`;
   };
   const needsCount = needsDialogs().length;
@@ -671,13 +773,13 @@ function openMain() {
   $('#mainWindow').classList.add('is-open');
   $('#mainScrim').classList.add('is-open');
   renderBoard();
-  publishHits();
+  fitWindow();
 }
 function closeMain() {
   ui.main = false;
   $('#mainWindow').classList.remove('is-open');
   $('#mainScrim').classList.remove('is-open');
-  publishHits();
+  fitWindow();
   considerWellness();
 }
 
@@ -762,10 +864,9 @@ function apply(data) {
     if (ui.wasUnread.has(item.id)) return false;
     return ui.held.get(item.id) !== item.activeAt;
   });
-  if (visual === 'needs' && key && key !== ui.needsKey) showBubble(`${needs.length} 个对话在等你`, namesOf(needs));
-  if (ui.unreadReady && freshUnread.length) showBubble('有对话跑完了', namesOf(freshUnread));
+  if (visual === 'needs' && key && key !== ui.needsKey) attentionBubble(needs, needs.length > 1 ? `${needs.length} 个对话在等你` : '有对话在等你');
+  if (ui.unreadReady && freshUnread.length) attentionBubble(freshUnread, '有对话跑完了');
   if (ui.unreadReady && !unread.length && visual === 'empty' && ui.prevBot && ui.prevBot !== 'empty' && ui.prevBot !== 'idle') showBubble('都处理完了', '今天没有要紧的事');
-  if (visual === 'active' && runKey && runKey !== ui.runKey && (ui.prevBot === 'idle' || ui.prevBot === '')) showBubble('有对话正在进行', namesOf(running));
   unread.forEach((item) => ui.held.set(item.id, item.activeAt));
   live.dialogs.forEach((item) => { if (item.status === 'read') ui.held.delete(item.id); });
   ui.wasUnread = new Set(unread.map((item) => item.id));
@@ -776,7 +877,7 @@ function apply(data) {
   considerWellness();
   if (ui.pop) renderPopover();
   renderBoard();
-  publishHits();
+  fitWindow();
 }
 
 function command(body) {
@@ -786,8 +887,11 @@ function command(body) {
     body: JSON.stringify(body),
   }).catch(() => undefined);
 }
-function openAgent(agentId, title) {
-  command({ type: 'focus', agentId });
+function openLabel(item) {
+  return item.open ? '继续这个对话 ↗' : `打开 ${plat(item.agentId).name} ↗`;
+}
+function openAgent(agentId, dialogId, title) {
+  command({ type: 'focus', agentId, dialogId: dialogId || '' });
   const name = plat(agentId).name;
   toast(title ? `已打开 ${name} · ${title}` : `已打开 ${name}`);
 }
@@ -796,7 +900,7 @@ $('#popover').addEventListener('click', (event) => {
   const target = event.target.closest('[data-pop]');
   if (!target) return;
   const action = target.dataset.pop;
-  if (action === 'item') openAgent(target.dataset.agent, target.querySelector('b')?.textContent || '');
+  if (action === 'item') openAgent(target.dataset.agent, target.dataset.dialog, target.querySelector('b')?.textContent || '');
   else if (action === 'ack') ack(target.dataset.id);
   else if (action === 'main') openMain();
   else if (action === 'settings') { ui.settings = true; ui.skinOpen = false; renderPopover(); }
@@ -842,7 +946,7 @@ document.addEventListener('click', (event) => {
   const action = target.dataset.action;
   if (action === 'filter') { ui.filter = target.dataset.filter; renderNow(); }
   else if (action === 'ack') ack(target.dataset.id);
-  else if (action === 'open') openAgent(target.dataset.agent, '');
+  else if (action === 'open') openAgent(target.dataset.agent, target.dataset.dialog, '');
   else if (action === 'toggle-group') {
     const id = target.dataset.agent;
     ui.collapsed.has(id) ? ui.collapsed.delete(id) : ui.collapsed.add(id);
@@ -856,7 +960,7 @@ document.addEventListener('click', (event) => {
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (ui.menu) { hideMenu(); publishHits(); return; }
+  if (ui.menu) { hideMenu(); fitWindow(); return; }
   if (ui.main) closeMain();
   else if (ui.pop) closePop();
 });
@@ -864,7 +968,7 @@ document.addEventListener('pointerdown', (event) => {
   if (!ui.menu) return;
   if (event.target.closest('#menu') || event.target.closest('#bot')) return;
   hideMenu();
-  publishHits();
+  fitWindow();
 });
 
 let drag = null;
@@ -894,11 +998,13 @@ document.querySelector('.mw-bar').addEventListener('pointerdown', (event) => {
   event.preventDefault();
 });
 $('#bot').addEventListener('pointerdown', (event) => {
-  const rect = wrap.getBoundingClientRect();
-  drag = { x: event.clientX, y: event.clientY, l: rect.left, t: rect.top, moved: false };
+  const origin = clientToGlobal(event.clientX, event.clientY);
+  drag = { originX: origin.x, originY: origin.y, placeX: place.x, placeY: place.y, moved: false };
+  ui.dragging = true;
   wrap.classList.add('dragging');
   wrap.classList.remove('snapping');
-  $('#bot').setPointerCapture(event.pointerId);
+  fitWindow();
+  try { $('#bot').setPointerCapture(event.pointerId); } catch (error) { /* 抓不到指针时仍靠 window 的 pointermove */ }
 });
 window.addEventListener('pointermove', (event) => {
   if (winDrag) {
@@ -906,10 +1012,11 @@ window.addEventListener('pointermove', (event) => {
     return;
   }
   if (!drag) return;
-  const dx = event.clientX - drag.x;
-  const dy = event.clientY - drag.y;
+  const now = clientToGlobal(event.clientX, event.clientY);
+  const dx = now.x - drag.originX;
+  const dy = now.y - drag.originY;
   if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-  if (drag.moved) setPos(drag.l + dx, drag.t + dy);
+  if (drag.moved) setPos(drag.placeX + dx, drag.placeY + dy);
 });
 function endDrag() {
   if (winDrag) {
@@ -919,17 +1026,20 @@ function endDrag() {
   }
   if (!drag) return;
   wrap.classList.remove('dragging');
-  if (drag.moved) {
+  const moved = drag.moved;
+  ui.dragging = false;
+  if (moved) {
     justDragged = true;
     setTimeout(() => { justDragged = false; }, 350);
-    const rect = wrap.getBoundingClientRect();
-    const screen = screenAt(rect.left, rect.top);
-    const right = rect.left + 31 > screen.x + screen.w / 2;
+    const screen = screenAt(place.x, place.y);
+    const right = place.x + 31 > screen.x + screen.w / 2;
     wrap.classList.add('snapping');
     const x = right ? screen.x + screen.w - 62 - 46 : screen.x + 46;
-    setPos(x, rect.top);
-    command({ type: 'position', x, y: rect.top });
+    setPos(x, place.y);
+    command({ type: 'position', x, y: place.y });
     setTimeout(() => wrap.classList.remove('snapping'), 600);
+  } else {
+    fitWindow();
   }
   drag = null;
 }
@@ -949,7 +1059,7 @@ $('#bot').addEventListener('contextmenu', (event) => {
   closePop();
   ui.menu = true;
   $('#menu').classList.add('is-open');
-  publishHits();
+  fitWindow();
 });
 $('#menu').addEventListener('click', (event) => {
   const target = event.target.closest('[data-menu]');
@@ -970,7 +1080,7 @@ $('#menu').addEventListener('click', (event) => {
     document.body.classList.add('is-away');
     command({ type: 'quit' });
   }
-  publishHits();
+  fitWindow();
 });
 
 function publishHits() {

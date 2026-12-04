@@ -56,7 +56,18 @@ export function aggregate(input: AggregateInput): AggregateResult {
     const previous = input.memory[id];
     const cpu = round1(proc.cpuPercent);
     const writeAge = file.lastWriteAt > 0 ? now - file.lastWriteAt : Number.POSITIVE_INFINITY;
-    const decision = inferStatus(id, proc, file, previous, cpu, writeAge, input.cpuActiveThreshold, now);
+    const dialogs = input.dialogs?.[id] ?? [];
+    const decision = inferStatus(
+      id,
+      proc,
+      file,
+      previous,
+      cpu,
+      writeAge,
+      input.cpuActiveThreshold,
+      now,
+      dialogs.some((item) => item.waiting),
+    );
     const status = decision.status;
     const priorStatus = previous.initialized ? previous.status : null;
     const runningDurationMs = priorStatus === 'running' && previous.runningSince > 0
@@ -106,7 +117,7 @@ export function aggregate(input: AggregateInput): AggregateResult {
       appName: AGENT_META[id].appName,
       dataDir: file.dataDir || defaultDataDir(id),
       hasActiveNetwork: proc.hasActiveNetwork,
-      dialogs: presentDialogs(input.dialogs?.[id] ?? [], status, now),
+      dialogs: presentDialogs(dialogs, status, now, id),
     });
   }
 
@@ -161,7 +172,8 @@ function inferStatus(
   cpu: number,
   writeAge: number,
   cpuActiveThreshold: number,
-  now: number
+  now: number,
+  dialogWaiting: boolean,
 ): StatusDecision {
   const decided = (status: AgentStatus, waitMissSince = 0): StatusDecision => ({ status, waitMissSince });
   if (proc.pidCount === 0) {
@@ -174,7 +186,7 @@ function inferStatus(
     && writeAge > 10000
     && cpu < 3
     && file.hasOpenSession;
-  const waitingNow = file.isWaitingApproval || cliHold;
+  const waitingNow = dialogWaiting || file.isWaitingApproval || cliHold;
   // 豆包的配置、Cursor 的工作区状态、WorkBuddy 的日志都会自己改文件。这不是某条对话在执行。
   const recentWrite = id !== 'doubao' && id !== 'cursor' && id !== 'workbuddy'
     && file.lastWriteAt > 0
@@ -224,14 +236,29 @@ function resolveSummary(id: AgentId, status: AgentStatus, file: FileInsight): st
   return '正在处理任务';
 }
 
-function presentDialogs(dialogs: DialogInsight[], agentStatus: AgentStatus, now: number): DialogSnapshot[] {
+function presentDialogs(
+  dialogs: DialogInsight[],
+  agentStatus: AgentStatus,
+  now: number,
+  agentId: AgentId,
+): DialogSnapshot[] {
   if (dialogs.length === 0) {
     return [];
   }
-  const newest = dialogs.reduce((best, item) => (item.lastActiveAt > best.lastActiveAt ? item : best));
-  const ranked = dialogs.map((item) => ({
+  const rows = dialogs.map((item) => ({ ...item }));
+  if (agentId === 'codex' && agentStatus === 'waiting_approval' && !rows.some((item) => item.waiting)) {
+    const hot = rows.find((item) => item.hot);
+    if (hot) {
+      hot.waiting = true;
+      hot.hot = false;
+      if (!hot.detail) {
+        hot.detail = '在等你确认';
+      }
+    }
+  }
+  const ranked = rows.map((item) => ({
     item,
-    status: dialogStatus(item, newest.id, agentStatus),
+    status: dialogStatus(item, agentStatus),
   }));
   ranked.sort((left, right) => statusRank(left.status) - statusRank(right.status)
     || right.item.lastActiveAt - left.item.lastActiveAt);
@@ -245,18 +272,15 @@ function presentDialogs(dialogs: DialogInsight[], agentStatus: AgentStatus, now:
     lastActiveAt: row.item.lastActiveAt,
     lastActiveText: relativeTime(row.item.lastActiveAt, now),
     seen: false,
+    detail: row.item.detail || fallbackDetail(row.status),
   }));
 }
 
-function dialogStatus(
-  item: DialogInsight,
-  newestId: string,
-  agentStatus: AgentStatus
-): AgentStatus {
+function dialogStatus(item: DialogInsight, agentStatus: AgentStatus): AgentStatus {
   if (agentStatus === 'offline') {
     return 'idle';
   }
-  if (agentStatus === 'waiting_approval' && item.id === newestId) {
+  if (item.waiting) {
     return 'waiting_approval';
   }
   // 应用自己在忙，不能把最新一条已经结束的对话再标成在跑。
@@ -264,6 +288,16 @@ function dialogStatus(
     return 'running';
   }
   return 'idle';
+}
+
+function fallbackDetail(status: AgentStatus): string {
+  if (status === 'waiting_approval') {
+    return '在等你确认';
+  }
+  if (status === 'running') {
+    return '正在进行';
+  }
+  return '';
 }
 
 function statusRank(status: AgentStatus): number {
