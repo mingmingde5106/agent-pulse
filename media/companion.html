@@ -7,7 +7,7 @@
 <style>
 :root{
   --surface:#ffffff;
-  --panel:rgba(255,255,255,.94);
+  --panel:#ffffff;
   --canvas:#fbfbfd;
   --ink:#1d1d1f; --ink-2:#6e6e73; --ink-3:#a1a1a6;
   --line:rgba(0,0,0,.085); --line-2:rgba(0,0,0,.14);
@@ -23,7 +23,7 @@
 }
 [data-theme="dark"]{
   --surface:#262730;
-  --panel:rgba(40,41,50,.94);
+  --panel:#2a2b34;
   --canvas:#1e1f28;
   --ink:#f5f5f7; --ink-2:#a9a9b2; --ink-3:#77777f;
   --line:rgba(255,255,255,.1); --line-2:rgba(255,255,255,.18);
@@ -44,8 +44,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bot{position:absolute;left:50%;top:50%;margin-left:-34px;margin-top:-38px;cursor:grab;pointer-events:auto;z-index:2;animation:float 6s ease-in-out infinite}
 #bot:active{cursor:grabbing}
 .bot-wrap.dragging #bot{animation:none;transform:scale(1.07)}
-#bot[data-state="dnd"]{opacity:.76;filter:saturate(.5)}
-#bot[data-state="asleep"]{opacity:.46;animation:none}
+#bot[data-state="dnd"]{filter:saturate(.85)}
+#bot[data-state="asleep"]{animation:none}
 .bot[data-tone="neutral"]{--tone:#c7c9d1;--glow:transparent}
 .bot[data-tone="blue"]{--tone:#0071e3;--glow:rgba(0,113,227,.24)}
 .bot[data-tone="warm"]{--tone:#c06a18;--glow:rgba(192,106,24,.3)}
@@ -63,11 +63,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .e-closed i{width:11px;height:2.4px;border-radius:3px;background:var(--eye-color)}
 .bot[data-eye="open"] .e-dot,.bot[data-eye="wide"] .e-dot,.bot[data-eye="half"] .e-dot{opacity:1}
 .bot[data-eye="wide"] .e-dot{transform:scale(1.14)}
-.bot[data-eye="half"] .e-dot{opacity:.48;transform:scale(.82)}
+.bot[data-eye="half"] .e-dot{opacity:.92;transform:scale(.94)}
 .bot[data-eye="smile"] .e-smile,.bot[data-eye="dnd"] .e-dnd,.bot[data-eye="closed"] .e-closed{opacity:1}
 .v-a .a-shell,.v-b .b-shell,.v-c .c-shell,.v-d .d-shell,.v-f .f-shell{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-.v-a .a-shell{width:62px;height:56px;border-radius:22px;background:linear-gradient(158deg,#fff,#eceff5 82%);border:1px solid rgba(255,255,255,.95);box-shadow:0 12px 26px rgba(20,24,40,.18),inset 0 1px 0 #fff,inset 0 -8px 14px rgba(20,24,40,.05);z-index:2}
-.v-a .a-shell::before{content:"";position:absolute;top:-32%;left:-22%;width:85%;height:85%;background:radial-gradient(circle,rgba(255,255,255,.95),transparent 70%);transform:rotate(-18deg);border-radius:22px}
+.v-a .a-shell{width:62px;height:56px;border-radius:22px;background:linear-gradient(158deg,#fff,#e7ebf2 78%);border:1px solid rgba(32,36,48,.22);box-shadow:0 10px 18px rgba(20,24,40,.34),inset 0 1px 0 #fff,inset 0 -8px 14px rgba(20,24,40,.07);z-index:2}
+.v-a .a-shell::before{content:"";position:absolute;top:-18%;left:-8%;width:62%;height:62%;background:radial-gradient(circle,rgba(255,255,255,.9),transparent 70%);transform:rotate(-18deg);border-radius:22px;opacity:.45}
 .v-a .a-antenna{position:absolute;top:-13px;left:50%;transform:translateX(-50%);width:2px;height:13px;background:linear-gradient(#c9ccd4,#e7e9ef);border-radius:2px;z-index:3;pointer-events:none}
 .v-a .a-antenna::after{content:"";position:absolute;top:-4px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 3px rgba(255,255,255,.6),0 0 10px var(--glow);transition:background .3s var(--ease)}
 .v-a .face{top:34%}
@@ -116,15 +116,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bot-wrap.flip .bubble{left:80px;right:auto}
 .bot-wrap.flip .bubble::after{left:-6px;right:auto;border-right:0;border-top:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
 .bot-wrap.is-open .bubble{opacity:0}
-.popover{position:absolute;bottom:80px;right:0;width:334px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-pop);opacity:0;transform:scale(.92) translateY(10px);transform-origin:bottom right;pointer-events:none;transition:opacity .28s var(--ease),transform .44s var(--ease)}
-.popover.is-open{opacity:1;transform:none;pointer-events:auto}
+.popover{position:absolute;bottom:80px;right:0;width:334px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
+.pop-x{position:absolute;top:12px;right:12px;z-index:2;width:28px;height:28px;border:0;border-radius:999px;background:rgba(127,127,127,.14);color:var(--ink-2);font-size:16px;line-height:1;cursor:pointer}
+.pop-x:hover{background:rgba(127,127,127,.24);color:var(--ink)}
+.popover.is-open{opacity:1;pointer-events:auto}
 .popover::after{content:"";position:absolute;bottom:-7px;right:22px;width:13px;height:13px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
 .bot-wrap.flip .popover{left:0;right:auto;transform-origin:bottom left}
 .bot-wrap.flip .popover::after{left:22px;right:auto;border-right:0;border-left:1px solid var(--line)}
-.bot-wrap.below .popover{top:80px;bottom:auto;transform-origin:top right;transform:scale(.92) translateY(-10px)}
-.bot-wrap.below .popover.is-open{transform:none}
+.bot-wrap.below .popover{top:80px;bottom:auto}
 .bot-wrap.below .popover::after{top:-7px;bottom:auto;border-bottom:0;border-top:1px solid var(--line)}
-.pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:16px}
+.pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:16px;padding-right:32px}
 .pop-head-copy{min-width:0}
 .pop-ack-row{display:flex;justify-content:flex-end;margin:-8px 0 12px}
 .pop-head strong{display:block;font-size:17px;font-weight:680;letter-spacing:-.02em}
@@ -280,8 +281,9 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 .g-detail{display:none}
 .g-item.is-open .g-detail{display:block}
 .g-detail p{margin:10px 0;font-size:13px;line-height:1.6;color:var(--ink-2)}
-.toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,12px);z-index:40;background:rgba(29,29,31,.92);color:#fff;font-size:12.5px;padding:10px 17px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .28s var(--ease),transform .36s var(--ease);white-space:nowrap}
-.toast.is-visible{opacity:1;transform:translate(-50%,0)}
+.toast{position:absolute;right:0;bottom:76px;z-index:40;max-width:220px;background:rgba(29,29,31,.94);color:#fff;font-size:12.5px;padding:10px 14px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .28s var(--ease),transform .36s var(--ease)}
+.bot-wrap.flip .toast{left:0;right:auto}
+.toast.is-visible{opacity:1}
 @media (max-width:800px){.grid{grid-template-columns:1fr}.popover{width:min(300px,86vw)}.hero-title{font-size:22px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -291,6 +293,7 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 <div class="bot-wrap" id="botWrap" data-state="idle">
   <div class="bubble" id="bubble"></div>
   <div class="popover" id="popover"></div>
+  <div class="toast" id="toast"></div>
   <div class="menu" id="menu">
     <button type="button" data-menu="skin">皮肤</button>
     <button type="button" data-menu="pause">暂停</button>
@@ -326,7 +329,6 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
 <script>
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const NOTES = {
@@ -457,10 +459,36 @@ function setPos(x, y) {
   } else {
     place = clampPlace(x, y);
   }
-  const screen = screenAt(place.x, place.y);
-  wrap.classList.toggle('flip', place.x - screen.x < 360);
-  wrap.classList.toggle('below', place.y - screen.y < 500);
   fitWindow();
+}
+function layoutChrome() {
+  const screen = screenAt(place.x, place.y);
+  const gap = 16;
+  const above = Math.max(0, place.y - screen.y - gap);
+  const belowSpace = Math.max(0, screen.y + screen.h - (place.y + 62) - gap);
+  const openBelow = belowSpace > above;
+  const room = Math.max(180, Math.min(520, (openBelow ? belowSpace : above) - 8));
+  wrap.classList.toggle('below', openBelow);
+  wrap.classList.toggle('flip', place.x + 31 < screen.x + screen.w / 2 && place.x - screen.x < 380);
+  wrap.style.setProperty('--pop-max', room + 'px');
+}
+function nudgeInto(el) {
+  if (!el) return;
+  el.style.translate = '0px 0px';
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return;
+  const screen = screenAt(place.x, place.y);
+  const left = frame.x + rect.left;
+  const top = frame.y + rect.top;
+  const right = frame.x + rect.right;
+  const bottom = frame.y + rect.bottom;
+  let dx = 0;
+  let dy = 0;
+  if (left < screen.x + 8) dx = screen.x + 8 - left;
+  else if (right > screen.x + screen.w - 8) dx = screen.x + screen.w - 8 - right;
+  if (top < screen.y + 8) dy = screen.y + 8 - top;
+  else if (bottom > screen.y + screen.h - 8) dy = screen.y + screen.h - 8 - bottom;
+  el.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
 }
 function clientToGlobal(clientX, clientY) {
   return { x: frame.x + clientX, y: frame.y + clientY };
@@ -470,38 +498,32 @@ function neededRect() {
   if (ui.dragging) return desktopBounds();
   const screen = screenAt(place.x, place.y);
   if (ui.main) return { x: screen.x, y: screen.y, w: screen.w, h: screen.h };
-  const flip = place.x - screen.x < 360;
-  const below = place.y - screen.y < 500;
-  const popMax = Math.min(486, Math.max(220, screen.h * 0.72));
-  wrap.style.setProperty('--pop-max', popMax + 'px');
-  let x = place.x - 36;
-  let y = place.y - 40;
-  let right = place.x + 62 + 36;
-  let bottom = place.y + 62 + 44;
-  if ($('#bubble').classList.contains('is-visible')) {
-    if (flip) right = Math.max(right, place.x + 80 + 280);
-    else x = Math.min(x, place.x + 62 - 80 - 280);
-    y = Math.min(y, place.y - 78);
-  }
-  if (ui.pop) {
-    if (flip) right = Math.max(right, place.x + 350);
-    else x = Math.min(x, place.x + 62 - 342);
-    if (below) bottom = Math.max(bottom, place.y + 80 + popMax);
-    else y = Math.min(y, place.y + 62 - 80 - popMax);
-  }
-  if (ui.menu) {
-    if (flip) right = Math.max(right, place.x + 200);
-    else x = Math.min(x, place.x + 62 - 200);
-    y = Math.min(y, place.y - 210);
-  }
-  x = Math.max(screen.x, x);
-  y = Math.max(screen.y, y);
-  right = Math.min(screen.x + screen.w, right);
-  bottom = Math.min(screen.y + screen.h, bottom);
-  x = Math.min(x, place.x);
-  y = Math.min(y, place.y);
-  right = Math.max(right, place.x + 62);
-  bottom = Math.max(bottom, place.y + 62);
+  layoutChrome();
+  if (ui.pop) nudgeInto($('#popover'));
+  else $('#popover').style.translate = '0px 0px';
+  const pad = 18;
+  let x = place.x - 16;
+  let y = place.y - 20;
+  let right = place.x + 78;
+  let bottom = place.y + 82;
+  const add = (el, on) => {
+    if (!on || !el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    x = Math.min(x, frame.x + rect.left - pad);
+    y = Math.min(y, frame.y + rect.top - pad);
+    right = Math.max(right, frame.x + rect.right + pad);
+    bottom = Math.max(bottom, frame.y + rect.bottom + pad);
+  };
+  add($('#bot'), true);
+  add($('#bubble'), $('#bubble').classList.contains('is-visible'));
+  add($('#popover'), ui.pop);
+  add($('#menu'), ui.menu);
+  add($('#toast'), $('#toast').classList.contains('is-visible'));
+  x = Math.max(screen.x, Math.min(x, place.x));
+  y = Math.max(screen.y, Math.min(y, place.y));
+  right = Math.min(screen.x + screen.w, Math.max(right, place.x + 62));
+  bottom = Math.min(screen.y + screen.h, Math.max(bottom, place.y + 62));
   return { x: Math.round(x), y: Math.round(y), w: Math.max(8, Math.round(right - x)), h: Math.max(8, Math.round(bottom - y)) };
 }
 function fitWindow() {
@@ -516,6 +538,13 @@ function fitWindow() {
     if (handler) handler.postMessage({ type: 'frame', x: next.x, y: next.y, w: next.w, h: next.h });
   }
   publishHits();
+  if ((ui.pop || ui.menu) && !fitWindow.again) {
+    fitWindow.again = true;
+    requestAnimationFrame(() => {
+      if (!ui.dragging) fitWindow();
+      fitWindow.again = false;
+    });
+  }
 }
 window.petOutside = () => {
   if (ui.dragging) return;
@@ -645,29 +674,35 @@ function renderPopover() {
   const node = $('#popover');
   if (ui.skinOpen) {
     node.innerHTML = renderSkins();
+    fitWindow();
     return;
   }
   if (ui.settings) {
     node.innerHTML = renderSettings();
+    fitWindow();
     return;
   }
+  const closeBtn = `<button type="button" class="pop-x" data-pop="close" aria-label="关闭">×</button>`;
   if (state === 'dnd') {
     const copy = live.dndTimed ? '1 小时后自动恢复提醒。<br>这期间不会有任何气泡。' : '提醒已经关掉。<br>点下面可以恢复。';
-    node.innerHTML = `<div class="pop-state"><div class="moon"></div><h3>${live.dndTimed ? '已开启勿扰' : '提醒已关闭'}</h3><p>${copy}</p><button class="quiet-btn" data-pop="wake">现在恢复提醒</button></div>`;
+    node.innerHTML = `${closeBtn}<div class="pop-state"><div class="moon"></div><h3>${live.dndTimed ? '已开启勿扰' : '提醒已关闭'}</h3><p>${copy}</p><button class="quiet-btn" data-pop="wake">现在恢复提醒</button></div>`;
+    fitWindow();
     return;
   }
   if (state === 'asleep') {
-    node.innerHTML = `<div class="pop-state"><div class="moon"></div><h3>休息中</h3><p>这几个平台都没开着，有动静也不会叫你。</p><button class="quiet-btn" data-pop="wake">好的</button></div>`;
+    node.innerHTML = `${closeBtn}<div class="pop-state"><div class="moon"></div><h3>休息中</h3><p>这几个平台都没开着，有动静也不会叫你。</p><button class="quiet-btn" data-pop="wake">好的</button></div>`;
+    fitWindow();
     return;
   }
   const needs = needsDialogs();
   const running = runningDialogs();
   const unread = unreadDialogs();
   const foot = `<div class="pop-foot"><button class="link-btn" data-pop="main">打开同屏 ↗</button><span class="pop-actions"><button class="quiet-btn" data-pop="skin">皮肤</button><button class="quiet-btn" data-pop="settings">提醒设置</button></span></div>`;
-  const head = (title, extra) => `<div class="pop-head"><div class="pop-head-copy"><strong>${title}</strong><small>${esc(live.syncedText)} · ${live.agents.length} 个平台</small></div><span class="pop-sync"></span></div>${extra ? `<div class="pop-ack-row">${extra}</div>` : ''}`;
+  const head = (title, extra) => `${closeBtn}<div class="pop-head"><div class="pop-head-copy"><strong>${title}</strong><small>${esc(live.syncedText)} · ${live.agents.length} 个平台</small></div><span class="pop-sync"></span></div>${extra ? `<div class="pop-ack-row">${extra}</div>` : ''}`;
   if (!needs.length && !running.length && !unread.length) {
     node.innerHTML = `${head('都处理完了')}<div class="pop-state" style="padding:6px 4px 18px"><div class="empty-icon"></div><h3>今天没有要紧的事</h3><p>没有对话在跑，也没有还没点知道了的。</p></div>
       <div class="pop-section-title">平台状态</div>${platGrid()}${foot}`;
+    fitWindow();
     return;
   }
   const row = (item) => {
@@ -688,12 +723,13 @@ function renderPopover() {
   node.innerHTML = `${head(title, ackAllButton('pop'))}
     ${blocks}
     <div class="pop-section-title">平台状态</div>${platGrid()}${foot}`;
+  fitWindow();
 }
 function renderSettings() {
   const options = live.reminders || REMIND_DEFAULT;
   const row = (key, label) => `<button class="set-row" data-pop="set" data-key="${key}"><span>${label}</span><i>${options[key] === false ? '关' : '开'}</i></button>`;
   const plats = live.agents.map((agent) => `<button class="set-row" data-pop="platform" data-agent="${esc(agent.id)}"><span style="display:flex;align-items:center;gap:8px">${badge(agent.id)}${esc(agent.name)}</span><i>${options.platforms[agent.id] === false ? '关' : '开'}</i></button>`).join('');
-  return `<div class="pop-head"><div><strong>提醒设置</strong><small>上面管角标和任务气泡。下面是它自己开口的时候。</small></div></div>
+  return `<button type="button" class="pop-x" data-pop="close" aria-label="关闭">×</button><div class="pop-head"><div><strong>提醒设置</strong><small>上面管角标和任务气泡。下面是它自己开口的时候。</small></div></div>
     ${row('dot', '跑完未读时，右上角一直亮点')}
     ${row('pulse', '这个点一直闪，直到我点知道了')}
     ${row('needsCount', '有对话等你时，显示数字')}
@@ -714,7 +750,7 @@ function renderSkins() {
     const on = skin.id === current;
     return `<button type="button" class="skin-card${on ? ' is-selected' : ''}" data-pop="pick-skin" data-skin="${skin.id}" aria-pressed="${on}"><span class="skin-stage"><span class="bot v-${skin.id}" data-eye="${eye}" data-tone="${tone}" data-state="${state}"><span class="halo"></span><span class="shadow"></span><span class="body">${skin.body}</span></span></span><b>${skin.name}</b><small>${on ? '已选' : skin.tag}</small></button>`;
   }).join('');
-  return `<div class="pop-head"><div><strong>皮肤</strong><small>六种形态。眼睛和状态的意思不变。</small></div></div><div class="skin-grid">${cards}</div><div class="pop-foot"><button class="link-btn" data-pop="skin-close">返回</button></div>`;
+  return `<button type="button" class="pop-x" data-pop="close" aria-label="关闭">×</button><div class="pop-head"><div><strong>皮肤</strong><small>六种形态。眼睛和状态的意思不变。</small></div></div><div class="skin-grid">${cards}</div><div class="pop-foot"><button class="link-btn" data-pop="skin-close">返回</button></div>`;
 }
 function pickSkin(id) {
   const skin = SKINS.find((item) => item.id === id);
@@ -737,6 +773,7 @@ function closePop() {
   ui.pop = false;
   wrap.classList.remove('is-open');
   $('#popover').classList.remove('is-open');
+  $('#popover').style.translate = '0px 0px';
   $('#catch').classList.remove('is-on');
   paintBot(ui.visual);
   fitWindow();
@@ -917,7 +954,8 @@ $('#popover').addEventListener('click', (event) => {
   const target = event.target.closest('[data-pop]');
   if (!target) return;
   const action = target.dataset.pop;
-  if (action === 'item') openAgent(target.dataset.agent, target.dataset.dialog, target.querySelector('b')?.textContent || '');
+  if (action === 'close') closePop();
+  else if (action === 'item') openAgent(target.dataset.agent, target.dataset.dialog, target.querySelector('b')?.textContent || '');
   else if (action === 'ack') ack(target.dataset.id);
   else if (action === 'ack-all') ack();
   else if (action === 'main') openMain();
@@ -1019,8 +1057,8 @@ document.querySelector('.mw-bar').addEventListener('pointerdown', (event) => {
 });
 $('#bot').addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
-  // 按下后窗口会铺开，客户区坐标会跳一次。只丢掉这一下，后面的位移都跟手。
-  drag = { x: event.clientX, y: event.clientY, placeX: place.x, placeY: place.y, accX: 0, accY: 0, viewW: window.innerWidth, viewH: window.innerHeight, moved: false, usedMovement: false };
+  const origin = clientToGlobal(event.clientX, event.clientY);
+  drag = { originX: origin.x, originY: origin.y, placeX: place.x, placeY: place.y, accX: 0, accY: 0, moved: false, ready: false, saw: false };
   ui.dragging = true;
   wrap.classList.add('dragging');
   wrap.classList.remove('snapping');
@@ -1038,32 +1076,32 @@ window.addEventListener('pointermove', (event) => {
     return;
   }
   clearTimeout(dragCancelTimer);
-  if (window.innerWidth !== drag.viewW || window.innerHeight !== drag.viewH) {
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    drag.viewW = window.innerWidth;
-    drag.viewH = window.innerHeight;
-    return;
-  }
-  const jumpX = drag.viewW * 0.7;
-  const jumpY = drag.viewH * 0.7;
+  const desk = desktopBounds();
   const mx = event.movementX || 0;
   const my = event.movementY || 0;
-  if ((mx || my) && Math.abs(mx) <= jumpX && Math.abs(my) <= jumpY) {
+  if ((mx || my) && Math.abs(mx) < 480 && Math.abs(my) < 480) {
     drag.accX += mx;
     drag.accY += my;
-    drag.usedMovement = true;
+    drag.saw = true;
   }
-  if (drag.usedMovement) {
+  if (drag.saw) {
     if (Math.abs(drag.accX) + Math.abs(drag.accY) > 4) drag.moved = true;
     if (drag.moved) setPos(drag.placeX + drag.accX, drag.placeY + drag.accY);
     return;
   }
-  const dx = event.clientX - drag.x;
-  const dy = event.clientY - drag.y;
-  if (Math.abs(dx) > jumpX || Math.abs(dy) > jumpY) {
-    drag.x = event.clientX;
-    drag.y = event.clientY;
+  const expanded = Math.abs(window.innerWidth - desk.w) < 12 && Math.abs(window.innerHeight - desk.h) < 12;
+  if (!expanded || !drag.ready) {
+    drag.ready = expanded;
+    return;
+  }
+  const now = clientToGlobal(event.clientX, event.clientY);
+  const dx = now.x - drag.originX;
+  const dy = now.y - drag.originY;
+  if (Math.abs(dx) > desk.w * 0.85 || Math.abs(dy) > desk.h * 0.85) {
+    drag.originX = now.x;
+    drag.originY = now.y;
+    drag.placeX = place.x;
+    drag.placeY = place.y;
     return;
   }
   if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
@@ -1083,16 +1121,9 @@ function endDrag() {
   if (moved) {
     justDragged = true;
     setTimeout(() => { justDragged = false; }, 350);
-    const screen = screenAt(place.x, place.y);
-    const right = place.x + 31 > screen.x + screen.w / 2;
-    wrap.classList.add('snapping');
-    const x = right ? screen.x + screen.w - 62 - 46 : screen.x + 46;
-    setPos(x, place.y);
-    command({ type: 'position', x, y: place.y });
-    setTimeout(() => wrap.classList.remove('snapping'), 600);
-  } else {
-    fitWindow();
+    command({ type: 'position', x: place.x, y: place.y });
   }
+  fitWindow();
   drag = null;
 }
 window.addEventListener('pointerup', endDrag);
