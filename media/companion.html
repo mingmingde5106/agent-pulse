@@ -116,7 +116,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bot-wrap.flip .bubble{left:80px;right:auto}
 .bot-wrap.flip .bubble::after{left:-6px;right:auto;border-right:0;border-top:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
 .bot-wrap.is-open .bubble{opacity:0}
-.popover{position:absolute;bottom:80px;right:0;width:334px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
+.popover{position:absolute;bottom:80px;right:0;width:334px;min-width:334px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
 .pop-x{position:absolute;top:12px;right:12px;z-index:2;width:28px;height:28px;border:0;border-radius:999px;background:rgba(127,127,127,.14);color:var(--ink-2);font-size:16px;line-height:1;cursor:pointer}
 .pop-x:hover{background:rgba(127,127,127,.24);color:var(--ink)}
 .popover.is-open{opacity:1;pointer-events:auto}
@@ -149,14 +149,15 @@ button.p-main{border:0;background:transparent;text-align:left;padding:0}
 .dot.r{background:var(--blue)}.dot.w{background:var(--warm)}.dot.g{background:#c7c7cc}
 .p-sub small{margin-left:auto;color:var(--ink-3);font-size:11.5px}
 .pop-section-title{font-size:11px;letter-spacing:.09em;color:var(--ink-3);margin:18px 0 9px}
-.plat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.plat{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:12px}
+.plat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.plat{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:12px}
 .plat .p-badge{width:20px;height:20px;border-radius:6px;font-size:9.5px}
+.plat span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plat em{margin-left:auto;width:6px;height:6px;border-radius:50%;flex:none}
 .pop-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.link-btn{border:0;background:transparent;padding:0;color:var(--blue);font-size:13px;font-weight:620}
+.link-btn{border:0;background:transparent;padding:0;color:var(--blue);font-size:13px;font-weight:620;white-space:nowrap;flex:none}
 .link-btn:hover{text-decoration:underline}
-.quiet-btn{border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font-size:12px;padding:7px 13px}
+.quiet-btn{border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font-size:12px;padding:7px 13px;white-space:nowrap;flex:none}
 .quiet-btn:hover{background:var(--soft)}
 .pop-state{text-align:center;padding:14px 4px 6px}
 .pop-state h3{margin:14px 0 7px;font-size:17px;font-weight:680;letter-spacing:-.02em}
@@ -218,7 +219,7 @@ button.p-main{border:0;background:transparent;text-align:left;padding:0}
 .menu-note{margin:2px 10px 6px;font-size:11px;line-height:1.45;color:var(--ink-3)}
 .set-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:0;background:transparent;padding:10px 2px;font-size:13px;border-bottom:1px solid var(--line)}
 .set-row i{font-style:normal;color:var(--blue);font-weight:650}
-.pop-actions{display:flex;gap:8px;align-items:center}
+.pop-actions{display:flex;gap:8px;align-items:center;flex:none}
 .skin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .skin-card{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:4px 2px 8px}
 .skin-card.is-selected{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:rgba(0,113,227,.07)}
@@ -284,7 +285,7 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 .toast{position:absolute;right:0;bottom:76px;z-index:40;max-width:220px;background:rgba(29,29,31,.94);color:#fff;font-size:12.5px;padding:10px 14px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .28s var(--ease),transform .36s var(--ease)}
 .bot-wrap.flip .toast{left:0;right:auto}
 .toast.is-visible{opacity:1}
-@media (max-width:800px){.grid{grid-template-columns:1fr}.popover{width:min(300px,86vw)}.hero-title{font-size:22px}}
+@media (max-width:800px){.grid{grid-template-columns:1fr}.hero-title{font-size:22px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
