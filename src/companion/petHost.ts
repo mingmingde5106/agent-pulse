@@ -23,7 +23,7 @@ type PetDialogStatus = 'needs' | 'running' | 'unread' | 'read';
 type PetBot = 'idle' | 'active' | 'needs' | 'dnd' | 'asleep';
 type Presence = 'running' | 'paused' | 'stopped';
 
-export type PetSkin = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
+export type PetSkin = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j';
 
 export interface ReminderSettings {
   dot: boolean;
@@ -729,7 +729,8 @@ function stringList(value: unknown[], limit: number): string[] {
 }
 
 function isSkin(value: unknown): value is PetSkin {
-  return value === 'a' || value === 'b' || value === 'c' || value === 'd' || value === 'e' || value === 'f';
+  return value === 'a' || value === 'b' || value === 'c' || value === 'd' || value === 'e' || value === 'f'
+    || value === 'g' || value === 'h' || value === 'i' || value === 'j';
 }
 
 function clampHour(value: number): number {
