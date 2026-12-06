@@ -29,6 +29,7 @@ static NSArray *anyRows(id value) {
 @property (assign) NSRect desktopFrame;
 @property (strong) NSDate *started;
 @property (assign) NSInteger ticks;
+@property (assign) NSInteger revealToken;
 @property (strong) NSTimer *timer;
 @end
 
@@ -203,8 +204,20 @@ static NSArray *anyRows(id value) {
         && fabs(NSHeight(self.panel.frame) - h) < 0.5) {
         return;
     }
+    NSRect previous = self.panel.frame;
+    BOOL jump = fabs(NSWidth(next) - NSWidth(previous)) > 240
+        || fabs(NSHeight(next) - NSHeight(previous)) > 240
+        || fabs(NSMinX(next) - NSMinX(previous)) > 180
+        || fabs(NSMinY(next) - NSMinY(previous)) > 180;
+    if (jump) self.web.alphaValue = 0;
     [self.panel setFrame:next display:YES animate:NO];
     self.web.frame = NSMakeRect(0, 0, w, h);
+    if (!jump) return;
+    NSInteger token = ++self.revealToken;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (token != self.revealToken) return;
+        self.web.alphaValue = 1;
+    });
 }
 
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {

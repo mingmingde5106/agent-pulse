@@ -844,14 +844,27 @@ function switchView(view) {
   document.querySelectorAll('.view').forEach((section) => section.classList.toggle('is-active', section.id === 'view-' + view));
   renderBoard();
 }
+function screenReady() {
+  const screen = screenAt(place.x, place.y);
+  return Math.abs(window.innerWidth - screen.w) < 40 && Math.abs(window.innerHeight - screen.h) < 40;
+}
+function revealMain(tries) {
+  const left = tries == null ? 45 : tries;
+  if (!ui.main) return;
+  if (!screenReady() && left > 0) {
+    requestAnimationFrame(() => revealMain(left - 1));
+    return;
+  }
+  $('#mainWindow').classList.add('is-open');
+  $('#mainScrim').classList.add('is-open');
+}
 function openMain() {
   ui.main = true;
   hideMenu();
   closePop();
-  $('#mainWindow').classList.add('is-open');
-  $('#mainScrim').classList.add('is-open');
   renderBoard();
   fitWindow();
+  revealMain();
 }
 function closeMain() {
   ui.main = false;
