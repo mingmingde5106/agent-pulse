@@ -1019,9 +1019,8 @@ document.querySelector('.mw-bar').addEventListener('pointerdown', (event) => {
 });
 $('#bot').addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
-  // 按下后窗口会从机器人身边铺到整块桌面，这一下坐标会跳一大截。
-  // 跳变丢掉，只累计随后跟手的位移，避免被甩到左上角。
-  drag = { x: event.clientX, y: event.clientY, placeX: place.x, placeY: place.y, moved: false };
+  // 按下后窗口会铺开，客户区坐标会跳一次。只丢掉这一下，后面的位移都跟手。
+  drag = { x: event.clientX, y: event.clientY, placeX: place.x, placeY: place.y, accX: 0, accY: 0, viewW: window.innerWidth, viewH: window.innerHeight, moved: false, usedMovement: false };
   ui.dragging = true;
   wrap.classList.add('dragging');
   wrap.classList.remove('snapping');
@@ -1034,14 +1033,35 @@ window.addEventListener('pointermove', (event) => {
     return;
   }
   if (!drag) return;
-  if (event.buttons === 0) {
+  if (event.buttons === 0 && drag.moved) {
     endDrag();
     return;
   }
   clearTimeout(dragCancelTimer);
+  if (window.innerWidth !== drag.viewW || window.innerHeight !== drag.viewH) {
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.viewW = window.innerWidth;
+    drag.viewH = window.innerHeight;
+    return;
+  }
+  const jumpX = drag.viewW * 0.7;
+  const jumpY = drag.viewH * 0.7;
+  const mx = event.movementX || 0;
+  const my = event.movementY || 0;
+  if ((mx || my) && Math.abs(mx) <= jumpX && Math.abs(my) <= jumpY) {
+    drag.accX += mx;
+    drag.accY += my;
+    drag.usedMovement = true;
+  }
+  if (drag.usedMovement) {
+    if (Math.abs(drag.accX) + Math.abs(drag.accY) > 4) drag.moved = true;
+    if (drag.moved) setPos(drag.placeX + drag.accX, drag.placeY + drag.accY);
+    return;
+  }
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
-  if (Math.abs(dx) > 160 || Math.abs(dy) > 160) {
+  if (Math.abs(dx) > jumpX || Math.abs(dy) > jumpY) {
     drag.x = event.clientX;
     drag.y = event.clientY;
     return;
