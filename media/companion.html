@@ -106,69 +106,50 @@ button{font:inherit;color:inherit;cursor:pointer}
 .v-f .f-shell::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 72% 78%,var(--glow),transparent 65%)}
 .v-f .face{top:34%}
 .v-g .g-pet,.v-h .h-pet,.v-i .i-pet,.v-j .j-pet{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:2}
-.v-g .g-pet{top:57%;width:58px;height:52px}
-.v-h .h-pet{top:56%;width:58px;height:54px}
-.v-i .i-pet{top:55%;width:58px;height:54px}
-.v-j .j-pet{top:64%;width:52px;height:46px}
-.v-g .g-shell,.v-h .h-shell,.v-i .i-shell,.v-j .j-shell{position:absolute;inset:0;z-index:2;overflow:hidden}
-.v-g .g-shell,.v-h .h-shell,.v-i .i-shell,.v-j .j-shell{border:1px solid rgba(255,255,255,.96);box-shadow:0 10px 18px rgba(20,24,40,.2),inset 0 1px 0 #fff}
-.pet-lamp{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--lamp,#3dceb8);box-shadow:0 0 0 1.5px #fff,0 0 8px var(--glow);z-index:6;pointer-events:none}
-.bot[data-tone="blue"] .pet-lamp,.bot[data-tone="warm"] .pet-lamp{background:var(--tone)}
-.v-g .g-shell{border-radius:46% 46% 42% 42%;background:linear-gradient(165deg,#fff 0%,#fff6ee 46%,#ffd2b3 100%)}
-.v-g .g-shell::before{content:"";position:absolute;top:7px;left:11px;width:16px;height:8px;border-radius:50%;background:rgba(255,255,255,.9);transform:rotate(-28deg)}
-.v-g .g-ear{position:absolute;top:-9px;width:18px;height:16px;background:linear-gradient(#ffd8b8,#ef9558);clip-path:polygon(50% 0,100% 100%,0 100%);z-index:1;transform-origin:50% 100%}
-.v-g .g-ear i{position:absolute;left:4px;right:4px;top:6px;bottom:0;background:#ff7d9c;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.v-g .g-ear.left{left:7px;--rest:-16deg;--sway:-5deg}
-.v-g .g-ear.right{right:7px;--rest:16deg;--sway:5deg}
-.v-g .g-tail{position:absolute;right:-1px;bottom:8px;width:14px;height:14px;border-top:3px solid #f0a56c;border-right:3px solid #f0a56c;border-radius:0 14px 0 0;z-index:1;transform-origin:0 100%}
-.v-g .face{top:36%}
-.v-g .g-nose{position:absolute;left:50%;top:60%;width:7px;height:5px;margin-left:-3.5px;border-radius:2px 2px 4px 4px;background:#ff6d8c;z-index:4}
-.v-g .g-whiskers{position:absolute;left:0;right:0;top:64%;height:12px;z-index:4;pointer-events:none}
-.v-g .g-whiskers i{position:absolute;width:12px;height:1.5px;border-radius:2px;background:rgba(148,72,52,.88)}
-.v-g .g-whiskers i:nth-child(1){left:-1px;top:0;transform:rotate(-14deg)}
-.v-g .g-whiskers i:nth-child(2){left:0;top:6px;transform:rotate(10deg)}
-.v-g .g-whiskers i:nth-child(3){right:-1px;top:0;transform:rotate(14deg)}
-.v-g .g-whiskers i:nth-child(4){right:0;top:6px;transform:rotate(-10deg)}
-.v-g .pet-lamp{--lamp:#14b8a6;top:3px;right:7px;left:auto}
-.v-h .h-shell{border-radius:46% 46% 40% 40%;background:linear-gradient(165deg,#fff 0%,#fff3df 44%,#ffcc8e 100%)}
-.v-h .h-shell::before{content:"";position:absolute;top:6px;left:12px;width:15px;height:8px;border-radius:50%;background:rgba(255,255,255,.92);transform:rotate(-26deg)}
-.v-h .h-ear{position:absolute;top:8px;width:15px;height:24px;border-radius:11px;background:linear-gradient(#f2b15f,#d6782c);z-index:1;transform-origin:50% 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-.v-h .h-ear::after{content:"";position:absolute;left:3px;right:3px;top:4px;bottom:5px;border-radius:8px;background:linear-gradient(#ffd7a4,#e89245)}
-.v-h .h-ear.left{left:-1px;--rest:16deg;--sway:4deg}
-.v-h .h-ear.right{right:-1px;--rest:-16deg;--sway:-4deg}
-.v-h .h-tail{position:absolute;right:-1px;bottom:12px;width:8px;height:16px;border-radius:8px;background:linear-gradient(#f0b15c,#e08a34);z-index:1;transform-origin:0 80%}
-.v-h .face{top:24%}
-.v-h .h-muzzle{position:absolute;left:50%;bottom:8px;width:22px;height:14px;margin-left:-11px;border-radius:11px;background:linear-gradient(#fff,#ffe6c4);box-shadow:inset 0 1px 0 #fff;z-index:4}
-.v-h .h-muzzle i{position:absolute;left:50%;top:2px;width:8px;height:6px;margin-left:-4px;border-radius:4px 4px 3px 3px;background:#3d2b28}
-.v-h .h-collar{position:absolute;left:7px;right:7px;bottom:0;height:7px;border-radius:0 0 14px 14px;background:#ff4b4b;z-index:5}
-.v-h .pet-lamp{--lamp:#f0b429;left:50%;bottom:0;width:8px;height:8px;margin-left:-4px;background:linear-gradient(#fff4c2,#e2a41a);box-shadow:0 0 0 1.5px #fff,inset 0 -2px 0 rgba(160,96,10,.35),0 0 8px var(--glow)}
-.v-i .i-shell{border-radius:50%;background:linear-gradient(165deg,#fff 0%,#ffe3ec 42%,#ffb4c8 100%)}
-.v-i .i-shell::before{content:"";position:absolute;top:8px;left:12px;width:16px;height:8px;border-radius:50%;background:rgba(255,255,255,.92);transform:rotate(-24deg)}
-.v-i .i-ear{position:absolute;top:-4px;width:18px;height:14px;border-radius:50%;background:linear-gradient(#ffd0dc,#ff7fa0);z-index:1;transform-origin:50% 80%}
-.v-i .i-ear::after{content:"";position:absolute;inset:3px 4px;border-radius:50%;background:#ff9bb6}
-.v-i .i-ear.left{left:4px;--rest:-28deg;--sway:-4deg}
-.v-i .i-ear.right{right:4px;--rest:28deg;--sway:4deg}
-.v-i .i-tail{position:absolute;right:0;bottom:12px;width:11px;height:11px;border:2.5px solid #ff8aab;border-left-color:transparent;border-radius:50%;z-index:1;transform-origin:0 100%}
-.v-i .face{top:24%;height:16px}
-.v-i .eyes{gap:10px}
-.v-i .i-snout{position:absolute;left:50%;top:56%;width:26px;height:16px;margin-left:-13px;border-radius:9px;background:linear-gradient(#ffd5e2,#ff8eab);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 0 rgba(190,70,100,.12);z-index:4;display:flex;align-items:center;justify-content:center;gap:5px}
-.v-i .i-snout i{width:4px;height:6px;border-radius:50%;background:#c44768}
-.v-i .i-blush{position:absolute;left:4px;right:4px;top:46%;height:8px;z-index:3;pointer-events:none;background:radial-gradient(circle at 7px 50%,rgba(255,90,130,.55) 0 3.5px,transparent 4px),radial-gradient(circle at calc(100% - 7px) 50%,rgba(255,90,130,.55) 0 3.5px,transparent 4px)}
-.v-i .pet-lamp{--lamp:#ff4f7b;top:-1px;left:7px}
-.v-j .j-shell{border-radius:48%;border-color:rgba(170,182,220,.72);background:linear-gradient(165deg,#fff 0%,#fff 52%,#e7edff 100%);box-shadow:0 10px 18px rgba(20,24,40,.22),inset 0 1px 0 #fff,inset 0 -7px 10px rgba(120,140,200,.1)}
-.v-j .j-shell::before{content:"";position:absolute;top:7px;left:10px;width:14px;height:8px;border-radius:50%;background:rgba(255,255,255,.95);transform:rotate(-24deg)}
-.v-j .j-ear{position:absolute;top:-24px;width:12px;height:28px;border-radius:12px;background:linear-gradient(#fff,#f4f7ff);border:1px solid rgba(255,255,255,.95);box-shadow:0 3px 6px rgba(20,24,40,.08);z-index:1;transform-origin:50% 100%}
-.v-j .j-ear::after{content:"";position:absolute;left:3px;right:3px;top:4px;bottom:6px;border-radius:8px;background:linear-gradient(#ffd4e6,#ff8eb6)}
-.v-j .j-ear.left{left:8px;--rest:-8deg;--sway:-4deg}
-.v-j .j-ear.right{right:8px;--rest:8deg;--sway:4deg}
-.v-j .j-tail{position:absolute;right:-1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ffd9e8);box-shadow:0 2px 4px rgba(20,24,40,.14);z-index:3}
-.v-j .face{top:32%}
-.v-j .j-nose{position:absolute;left:50%;top:60%;width:6px;height:5px;margin-left:-3px;border-radius:2px 2px 4px 4px;background:#ff7fa6;z-index:4}
-.v-j .pet-lamp{--lamp:#ff7fa6;top:-18px;right:11px;left:auto}
+.v-g .g-pet{top:58%;width:52px;height:50px}
+.v-h .h-pet{top:56%;width:52px;height:50px}
+.v-i .i-pet{top:56%;width:54px;height:52px}
+.v-j .j-pet{top:66%;width:46px;height:42px}
+.v-g .g-shell,.v-h .h-shell,.v-i .i-shell,.v-j .j-shell{position:absolute;inset:0;z-index:2;overflow:hidden;border-radius:50%;box-shadow:0 12px 22px rgba(20,24,40,.16),inset 0 0 0 1px rgba(255,255,255,.92),inset -7px -10px 16px rgba(80,50,40,.05)}
+.v-g .g-shell::before,.v-h .h-shell::before,.v-i .i-shell::before,.v-j .j-shell::before{content:"";position:absolute;top:8px;left:10px;width:18px;height:9px;border-radius:50%;background:rgba(255,255,255,.92);transform:rotate(-22deg);pointer-events:none}
+.v-g .g-shell{background:radial-gradient(circle at 32% 26%,#fff 0%,#fff6f0 48%,#f6d0bb 100%)}
+.v-h .h-shell{background:radial-gradient(circle at 32% 26%,#fff 0%,#fff6e8 50%,#f3d0a4 100%)}
+.v-i .i-shell{background:radial-gradient(circle at 32% 26%,#fff 0%,#ffe9f0 46%,#ffc0d0 100%)}
+.v-j .j-shell{background:radial-gradient(circle at 32% 24%,#fff 0%,#f7f8ff 58%,#e4eaf8 100%);box-shadow:0 12px 22px rgba(20,24,40,.16),inset 0 0 0 1px rgba(176,186,214,.7),inset -7px -10px 16px rgba(90,110,170,.05)}
+.v-g .g-ear,.v-h .h-ear,.v-i .i-ear,.v-j .j-ear{position:absolute;z-index:1;transform-origin:50% 100%}
+.v-g .g-ear{top:-12px;width:0;height:0;border-style:solid;border-width:0 10px 18px 10px;border-color:transparent transparent #f0a06e transparent;background:none}
+.v-g .g-ear::after{content:"";position:absolute;left:-5px;top:8px;width:0;height:0;border-style:solid;border-width:0 5px 9px 5px;border-color:transparent transparent #ff93ae transparent}
+.v-g .g-ear.left{left:6px;--rest:-16deg;--sway:-3deg}
+.v-g .g-ear.right{right:6px;--rest:16deg;--sway:3deg}
+.v-g .face{top:22%;height:16px}
+.v-g .eyes{gap:10px}
+.v-g .g-nose{position:absolute;left:50%;top:62%;width:7px;height:5px;margin-left:-3.5px;border-radius:40% 40% 46% 46%;background:#ee6f8c;z-index:4}
+.v-h .h-ear{top:2px;width:13px;height:28px;border-radius:12px;background:linear-gradient(#f0b56c,#cf7c34);transform-origin:50% 4px;box-shadow:inset -2px 0 0 rgba(255,255,255,.28)}
+.v-h .h-ear.left{left:-7px;--rest:20deg;--sway:4deg}
+.v-h .h-ear.right{right:-7px;--rest:-20deg;--sway:-4deg}
+.v-h .face{top:26%;height:16px}
+.v-h .eyes{gap:10px}
+.v-h .h-nose{position:absolute;left:50%;top:60%;width:11px;height:8px;margin-left:-5.5px;border-radius:6px 6px 5px 5px;background:#3a2c2a;z-index:4}
+.v-h .h-nose::before{content:"";position:absolute;left:2px;top:1.5px;width:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.4)}
+.v-i .i-ear{top:-7px;width:16px;height:13px;border-radius:50%;background:linear-gradient(#ffd4e0,#ff97b0)}
+.v-i .i-ear::after{content:"";position:absolute;inset:3px 4px;border-radius:50%;background:#ffb7c8}
+.v-i .i-ear.left{left:3px;--rest:-14deg;--sway:-3deg}
+.v-i .i-ear.right{right:3px;--rest:14deg;--sway:3deg}
+.v-i .face{top:20%;height:15px}
+.v-i .eyes{gap:12px}
+.v-i .i-snout{position:absolute;left:50%;top:54%;width:24px;height:15px;margin-left:-12px;border-radius:9px;background:linear-gradient(#ffe4ec,#ffabc2);box-shadow:inset 0 1px 0 #fff;z-index:4;display:flex;align-items:center;justify-content:center;gap:6px}
+.v-i .i-snout i{width:4px;height:5px;border-radius:50%;background:#d25574}
+.v-j .j-ear{top:-28px;width:14px;height:32px;border-radius:12px;background:linear-gradient(#fff,#eef2ff);box-shadow:inset 0 0 0 1px rgba(176,186,214,.65)}
+.v-j .j-ear::after{content:"";position:absolute;left:3px;right:3px;top:5px;bottom:7px;border-radius:8px;background:linear-gradient(#ffd6e6,#ff9bb8)}
+.v-j .j-ear.left{left:5px;--rest:-5deg;--sway:-3deg}
+.v-j .j-ear.right{right:5px;--rest:5deg;--sway:3deg}
+.v-j .face{top:28%;height:15px}
+.v-j .eyes{gap:8px}
+.v-j .j-nose{position:absolute;left:50%;top:64%;width:6px;height:5px;margin-left:-3px;border-radius:40% 40% 46% 46%;background:#f084a4;z-index:4}
+.v-g .e-dot i,.v-h .e-dot i,.v-i .e-dot i,.v-j .e-dot i{width:9px;height:10px}
 .v-g .g-ear,.v-h .h-ear,.v-i .i-ear,.v-j .j-ear{transform:rotate(var(--rest,0deg))}
 @keyframes ear-idle{0%,100%{transform:rotate(var(--rest,0deg))}50%{transform:rotate(calc(var(--rest,0deg) + var(--sway,5deg)))}}
 @keyframes ear-perk{0%,100%{transform:rotate(var(--rest,0deg))}42%{transform:rotate(calc(var(--rest,0deg) - 12deg)) translateY(-2px)}}
-@keyframes tail-wag{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-16deg)}}
 @keyframes antenna-sway{0%,100%{transform:translateX(-50%) rotate(0deg)}50%{transform:translateX(-50%) rotate(4deg)}}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.028,.978)}}
 @keyframes life-hop{0%,100%{transform:none}30%{transform:translateY(-4px) scale(1.03,.97)}54%{transform:translateY(0) scale(.98,1.035)}76%{transform:translateY(-1px)}}
@@ -182,7 +163,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bot .a-antenna{transform-origin:50% 100%;animation:antenna-sway 3.8s ease-in-out infinite}
 #bot .g-ear,#bot .h-ear,#bot .i-ear,#bot .j-ear{animation:ear-idle 3.6s ease-in-out infinite}
 #bot .g-ear.right,#bot .h-ear.right,#bot .i-ear.right,#bot .j-ear.right{animation-delay:-1.5s}
-#bot .g-tail,#bot .h-tail,#bot .i-tail{animation:tail-wag 2.5s ease-in-out infinite}
 #bot.is-perk .g-ear,#bot.is-perk .h-ear,#bot.is-perk .i-ear,#bot.is-perk .j-ear{animation:ear-perk .48s ease}
 #bot.is-hop .body{animation:life-hop .64s cubic-bezier(.25,1,.5,1)}
 #bot.is-lean .body{animation:life-lean .72s ease}
@@ -447,10 +427,10 @@ const SKINS = [
   { id: 'd', name: '折纸方', tag: '手作', body: `<span class="d-shell"><span class="d-fold"></span>${FACE}</span>` },
   { id: 'e', name: '双段塔', tag: '仪表', body: `<span class="e-head">${FACE}</span><span class="e-base"><i></i></span>` },
   { id: 'f', name: '墨点', tag: '性格', body: `<span class="f-shell">${FACE}</span>` },
-  { id: 'g', name: '电子猫', tag: '尖耳朵', group: 'pet', body: `<span class="g-pet"><span class="g-ear left"><i></i></span><span class="g-ear right"><i></i></span><span class="g-tail"></span><span class="g-shell">${FACE}<span class="g-nose"></span><span class="g-whiskers"><i></i><i></i><i></i><i></i></span></span><span class="pet-lamp"></span></span>` },
-  { id: 'h', name: '电子狗', tag: '耷拉耳', group: 'pet', body: `<span class="h-pet"><span class="h-ear left"></span><span class="h-ear right"></span><span class="h-tail"></span><span class="h-shell">${FACE}<span class="h-muzzle"><i></i></span><span class="h-collar"></span><span class="pet-lamp"></span></span></span>` },
-  { id: 'i', name: '电子猪', tag: '圆鼻子', group: 'pet', body: `<span class="i-pet"><span class="i-ear left"></span><span class="i-ear right"></span><span class="i-tail"></span><span class="i-shell">${FACE}<span class="i-blush"></span><span class="i-snout"><i></i><i></i></span></span><span class="pet-lamp"></span></span>` },
-  { id: 'j', name: '电子兔', tag: '长耳朵', group: 'pet', body: `<span class="j-pet"><span class="j-ear left"></span><span class="j-ear right"></span><span class="j-tail"></span><span class="j-shell">${FACE}<span class="j-nose"></span></span><span class="pet-lamp"></span></span>` },
+  { id: 'g', name: '电子猫', tag: '尖耳朵', group: 'pet', body: `<span class="g-pet"><span class="g-ear left"></span><span class="g-ear right"></span><span class="g-shell">${FACE}<span class="g-nose"></span></span></span>` },
+  { id: 'h', name: '电子狗', tag: '耷拉耳', group: 'pet', body: `<span class="h-pet"><span class="h-ear left"></span><span class="h-ear right"></span><span class="h-shell">${FACE}<span class="h-nose"></span></span></span>` },
+  { id: 'i', name: '电子猪', tag: '圆鼻子', group: 'pet', body: `<span class="i-pet"><span class="i-ear left"></span><span class="i-ear right"></span><span class="i-shell">${FACE}<span class="i-snout"><i></i><i></i></span></span></span>` },
+  { id: 'j', name: '电子兔', tag: '长耳朵', group: 'pet', body: `<span class="j-pet"><span class="j-ear left"></span><span class="j-ear right"></span><span class="j-shell">${FACE}<span class="j-nose"></span></span></span>` },
 ];
 const FACE_FOR = {
   idle: { eye: 'half', tone: 'neutral' },
@@ -875,13 +855,9 @@ function renderSettings() {
 }
 function renderSkins() {
   const current = live.skin || 'a';
-  const bot = $('#bot');
-  const eye = bot.dataset.eye || 'half';
-  const tone = bot.dataset.tone || 'neutral';
-  const state = bot.dataset.state || 'idle';
   const card = (skin) => {
     const on = skin.id === current;
-    return `<button type="button" class="skin-card${on ? ' is-selected' : ''}" data-pop="pick-skin" data-skin="${skin.id}" aria-pressed="${on}"><span class="skin-stage"><span class="bot v-${skin.id}" data-eye="${eye}" data-tone="${tone}" data-state="${state}"><span class="halo"></span><span class="shadow"></span><span class="body">${skin.body}</span></span></span><b>${skin.name}</b><small>${on ? '已选' : skin.tag}</small></button>`;
+    return `<button type="button" class="skin-card${on ? ' is-selected' : ''}" data-pop="pick-skin" data-skin="${skin.id}" aria-pressed="${on}"><span class="skin-stage"><span class="bot v-${skin.id}" data-eye="half" data-tone="neutral" data-state="idle"><span class="halo"></span><span class="shadow"></span><span class="body">${skin.body}</span></span></span><b>${skin.name}</b><small>${on ? '已选' : skin.tag}</small></button>`;
   };
   const robots = SKINS.filter((skin) => skin.group !== 'pet').map(card).join('');
   const pets = SKINS.filter((skin) => skin.group === 'pet').map(card).join('');
