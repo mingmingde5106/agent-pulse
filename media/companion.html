@@ -531,25 +531,44 @@ function neededRect() {
   bottom = Math.min(screen.y + screen.h, Math.max(bottom, place.y + 62));
   return { x: Math.round(x), y: Math.round(y), w: Math.max(8, Math.round(right - x)), h: Math.max(8, Math.round(bottom - y)) };
 }
-function fitWindow() {
-  const next = neededRect();
+let frameTicket = 0;
+function placeWrap(next) {
   frame = next;
   wrap.style.left = (place.x - frame.x) + 'px';
   wrap.style.top = (place.y - frame.y) + 'px';
-  const same = posted && Math.abs(posted.x - next.x) < 1 && Math.abs(posted.y - next.y) < 1 && Math.abs(posted.w - next.w) < 1 && Math.abs(posted.h - next.h) < 1;
-  if (!same) {
-    posted = next;
+}
+function sameBox(a, b) {
+  return a && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.w - b.w) < 1 && Math.abs(a.h - b.h) < 1;
+}
+function sendFrame(next) {
+  if (sameBox(posted, next)) return;
+  posted = next;
+  const ticket = ++frameTicket;
+  requestAnimationFrame(() => {
+    if (ticket !== frameTicket) return;
+    void wrap.offsetWidth;
     const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
-    if (handler) handler.postMessage({ type: 'frame', x: next.x, y: next.y, w: next.w, h: next.h });
-  }
+    if (!handler) return;
+    handler.postMessage({ type: 'frame', x: next.x, y: next.y, w: next.w, h: next.h });
+  });
+}
+function fitWindow() {
+  let next = neededRect();
+  placeWrap(next);
   publishHits();
-  if ((ui.pop || ui.menu) && !fitWindow.again) {
+  if ((ui.pop || ui.menu) && !ui.dragging && !fitWindow.again) {
     fitWindow.again = true;
     requestAnimationFrame(() => {
-      if (!ui.dragging) fitWindow();
       fitWindow.again = false;
+      if (ui.dragging) return;
+      next = neededRect();
+      placeWrap(next);
+      sendFrame(next);
+      publishHits();
     });
+    return;
   }
+  sendFrame(next);
 }
 window.petOutside = () => {
   if (ui.dragging) return;
@@ -1063,11 +1082,7 @@ document.querySelector('.mw-bar').addEventListener('pointerdown', (event) => {
 $('#bot').addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
   const origin = clientToGlobal(event.clientX, event.clientY);
-  drag = { originX: origin.x, originY: origin.y, placeX: place.x, placeY: place.y, accX: 0, accY: 0, moved: false, ready: false, saw: false };
-  ui.dragging = true;
-  wrap.classList.add('dragging');
-  wrap.classList.remove('snapping');
-  fitWindow();
+  drag = { originX: origin.x, originY: origin.y, placeX: place.x, placeY: place.y, downX: event.clientX, downY: event.clientY, accX: 0, accY: 0, moved: false, ready: false, saw: false };
   try { $('#bot').setPointerCapture(event.pointerId); } catch (error) { /* 抓不到指针时仍靠 window 的 pointermove */ }
 });
 window.addEventListener('pointermove', (event) => {
@@ -1081,6 +1096,31 @@ window.addEventListener('pointermove', (event) => {
     return;
   }
   clearTimeout(dragCancelTimer);
+  if (!ui.dragging) {
+    const mx = event.movementX || 0;
+    const my = event.movementY || 0;
+    if ((mx || my) && Math.abs(mx) < 80 && Math.abs(my) < 80) {
+      drag.accX += mx;
+      drag.accY += my;
+    }
+    const travel = Math.abs(event.clientX - drag.downX) + Math.abs(event.clientY - drag.downY);
+    if (Math.abs(drag.accX) + Math.abs(drag.accY) < 6 && travel < 6) return;
+    drag.moved = true;
+    ui.dragging = true;
+    wrap.classList.add('dragging');
+    wrap.classList.remove('snapping');
+    const origin = clientToGlobal(event.clientX, event.clientY);
+    drag.originX = origin.x;
+    drag.originY = origin.y;
+    drag.placeX = place.x;
+    drag.placeY = place.y;
+    drag.accX = 0;
+    drag.accY = 0;
+    drag.saw = false;
+    drag.ready = false;
+    fitWindow();
+    return;
+  }
   const desk = desktopBounds();
   const mx = event.movementX || 0;
   const my = event.movementY || 0;
@@ -1134,15 +1174,16 @@ function endDrag() {
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('blur', () => { if (drag) endDrag(); });
 window.addEventListener('pointercancel', () => {
-  // 铺开窗口会取消按下时的那一下指针。若手势还在，随后的移动会清掉这个定时器。
-  if (drag && !drag.moved) {
-    clearTimeout(dragCancelTimer);
-    dragCancelTimer = setTimeout(() => {
-      if (drag && !drag.moved) endDrag();
-    }, 400);
+  if (!drag) return;
+  if (!ui.dragging) {
+    drag = null;
     return;
   }
-  endDrag();
+  // 铺开窗口会取消按下时的那一下指针。若手势还在，随后的移动会清掉这个定时器。
+  clearTimeout(dragCancelTimer);
+  dragCancelTimer = setTimeout(() => {
+    if (drag) endDrag();
+  }, 400);
 });
 $('#bot').addEventListener('click', (event) => {
   event.stopPropagation();
