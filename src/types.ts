@@ -125,6 +125,15 @@ export interface AgentMeta {
 
 export const AGENT_IDS: AgentId[] = ['cursor', 'codex', 'workbuddy', 'doubao', 'harness'];
 
+/** 五个平台各用一种差得开的颜色。豆包避开等待确认的琥珀色。 */
+export const AGENT_COLOR: Record<AgentId, { color: string; tint: string }> = {
+  cursor: { color: '#2F6BFF', tint: '#E7EEFF' },
+  codex: { color: '#12805A', tint: '#E3F5EC' },
+  workbuddy: { color: '#7A45E6', tint: '#F1EAFF' },
+  doubao: { color: '#D6336C', tint: '#FDE8F0' },
+  harness: { color: '#0C8AAB', tint: '#E3F5F9' },
+};
+
 export const STATUS_LABEL: Record<AgentStatus, string> = {
   running: '思考/执行中',
   waiting_approval: '等待确认',

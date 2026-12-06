@@ -1,3 +1,5 @@
+import { AGENT_COLOR } from '../types';
+
 const DASHBOARD_STYLE = `
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
@@ -107,7 +109,8 @@ h1 { font-size: 15px; font-weight: 650; margin-top: 2px; }
 .card-head, .actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .actions { align-items: stretch; }
 .titles { min-width: 0; }
-.name { font-size: 13px; font-weight: 650; }
+.name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; }
+.src-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .category {
   display: inline-block;
   margin-top: 2px;
@@ -248,6 +251,7 @@ const DASHBOARD_SCRIPT = `
   var waitingCount = document.getElementById('waitingCount');
   var idleCount = document.getElementById('idleCount');
   var resourceTotal = document.getElementById('resourceTotal');
+  var PLATFORM_COLOR = ${JSON.stringify(AGENT_COLOR)};
   var META = {
     running: { mark: '🟢', cls: 'running' },
     waiting_approval: { mark: '🟡', cls: 'waiting' },
@@ -304,7 +308,14 @@ const DASHBOARD_SCRIPT = `
     var card = el('article', 'card ' + meta.cls);
     var head = el('div', 'card-head');
     var titles = el('div', 'titles');
-    titles.appendChild(el('h2', 'name', agent.displayName || 'Agent'));
+    var name = el('h2', 'name');
+    var dot = el('i', 'src-dot');
+    var platform = PLATFORM_COLOR[agent.id] || {};
+    dot.style.background = /^#[0-9a-fA-F]{6}$/.test(platform.color || '') ? platform.color : 'transparent';
+    dot.setAttribute('aria-hidden', 'true');
+    name.appendChild(dot);
+    name.appendChild(document.createTextNode(agent.displayName || 'Agent'));
+    titles.appendChild(name);
     titles.appendChild(el('span', 'category', agent.category || ''));
     head.appendChild(titles);
     var badge = el('span', 'badge ' + meta.cls);
@@ -339,7 +350,25 @@ const DASHBOARD_SCRIPT = `
       var meta = META[dialog.status] || META.idle;
       var item = el('li', 'dialog ' + (unread ? 'unread' : (acked ? 'read' : meta.cls)));
       var name = el('span', 'dialog-name');
-      name.appendChild(el('b', '', dialog.title || '未命名对话'));
+      var title = el('b');
+      title.style.display = 'flex';
+      title.style.alignItems = 'center';
+      title.style.gap = '6px';
+      var platform = PLATFORM_COLOR[agent.id] || {};
+      var source = /^#[0-9a-fA-F]{6}$/.test(platform.color || '') ? platform.color : '';
+      if (source) {
+        var mark = el('i', 'src-dot');
+        mark.style.background = source;
+        mark.setAttribute('aria-hidden', 'true');
+        title.appendChild(mark);
+      }
+      var label = el('span', '', dialog.title || '未命名对话');
+      label.style.minWidth = '0';
+      label.style.overflow = 'hidden';
+      label.style.textOverflow = 'ellipsis';
+      label.style.whiteSpace = 'nowrap';
+      title.appendChild(label);
+      name.appendChild(title);
       if (dialog.detail) name.appendChild(el('span', 'dialog-detail', dialog.detail));
       item.appendChild(name);
       var label = unread ? '跑完 · 未读' : (acked ? '已读' : (dialog.statusLabel || '空闲待命'));

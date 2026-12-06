@@ -4,7 +4,7 @@ import { promises as fs } from 'fs';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { Socket, connect as connectNet } from 'net';
 import * as path from 'path';
-import { AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
+import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
 
 const HEARTBEAT_STALE_MS = 12000;
 const DND_MS = 60 * 60 * 1000;
@@ -12,11 +12,11 @@ const WORK_BREAK_MS = 8 * 60 * 1000;
 const WORK_SAMPLE_MS = 20000;
 
 const PLATFORM: Record<AgentId, { name: string; abbr: string; color: string; tint: string }> = {
-  cursor: { name: 'Cursor', abbr: 'C', color: '#33333a', tint: '#eceef2' },
-  codex: { name: 'Codex', abbr: 'X', color: '#3c7a68', tint: '#e7f2ed' },
-  workbuddy: { name: 'WorkBuddy', abbr: 'W', color: '#4a63b8', tint: '#ebedf8' },
-  doubao: { name: '豆包', abbr: '豆', color: '#a5673c', tint: '#f8ede4' },
-  harness: { name: 'Harness', abbr: 'H', color: '#1d4e89', tint: '#e7eef6' },
+  cursor: { name: 'Cursor', abbr: 'C', ...AGENT_COLOR.cursor },
+  codex: { name: 'Codex', abbr: 'X', ...AGENT_COLOR.codex },
+  workbuddy: { name: 'WorkBuddy', abbr: 'W', ...AGENT_COLOR.workbuddy },
+  doubao: { name: '豆包', abbr: '豆', ...AGENT_COLOR.doubao },
+  harness: { name: 'Harness', abbr: 'H', ...AGENT_COLOR.harness },
 };
 
 type PetDialogStatus = 'needs' | 'running' | 'unread' | 'read';
@@ -394,8 +394,17 @@ export class PetHost {
       return;
     }
     if (command.type === 'read') {
-      const ids = command.type === 'read' && command.id === '*' ? [] : typeof command.id === 'string' ? [command.id] : [];
-      await this.markRead(ids);
+      if (Array.isArray(command.ids)) {
+        const ids = stringList(command.ids, 500);
+        if (ids.length > 0) {
+          await this.markRead(ids);
+        }
+        return;
+      }
+      const ids = command.id === '*' ? [] : typeof command.id === 'string' && command.id.length > 0 ? [command.id] : [];
+      if (command.id === '*' || ids.length > 0) {
+        await this.markRead(ids);
+      }
       return;
     }
     if (command.type === 'reminders') {
@@ -699,9 +708,24 @@ interface PetCommand {
   x?: unknown;
   y?: unknown;
   id?: unknown;
+  ids?: unknown;
   reminders?: Partial<ReminderSettings>;
   markedHour?: unknown;
   quip?: unknown;
+}
+
+function stringList(value: unknown[], limit: number): string[] {
+  const ids: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || item.length === 0 || item.length > 240) {
+      continue;
+    }
+    ids.push(item);
+    if (ids.length >= limit) {
+      break;
+    }
+  }
+  return ids;
 }
 
 function isSkin(value: unknown): value is PetSkin {

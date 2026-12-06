@@ -111,6 +111,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bubble.is-visible{opacity:1;transform:none}
 .bubble::after{content:"";position:absolute;right:-6px;bottom:16px;width:11px;height:11px;background:var(--panel);border-right:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
 .bubble b{display:block;font-size:13px;font-weight:650}
+.bubble-pip{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;vertical-align:1px}
 .bubble small{display:block;margin-top:3px;font-size:11.5px;color:var(--ink-3)}
 .bot-wrap.flip .bubble{left:80px;right:auto}
 .bot-wrap.flip .bubble::after{left:-6px;right:auto;border-right:0;border-top:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -123,15 +124,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bot-wrap.below .popover{top:80px;bottom:auto;transform-origin:top right;transform:scale(.92) translateY(-10px)}
 .bot-wrap.below .popover.is-open{transform:none}
 .bot-wrap.below .popover::after{top:-7px;bottom:auto;border-bottom:0;border-top:1px solid var(--line)}
-.pop-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:16px}
+.pop-head-copy{min-width:0}
+.pop-ack-row{display:flex;justify-content:flex-end;margin:-8px 0 12px}
 .pop-head strong{display:block;font-size:17px;font-weight:680;letter-spacing:-.02em}
 .pop-head small{display:block;margin-top:4px;font-size:11.5px;color:var(--ink-3)}
 .pop-sync{width:7px;height:7px;border-radius:50%;background:#34a853;box-shadow:0 0 0 4px rgba(52,168,83,.12);margin-top:6px;flex:none}
 .pop-label{font-size:11px;letter-spacing:.09em;color:var(--ink-3);margin:0 0 9px}
 .p-item{position:relative;width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;margin-bottom:8px;border-radius:13px;border:1px solid var(--line);background:var(--soft);transition:transform .24s var(--ease),background .24s var(--ease)}
 .p-item:hover{transform:translateY(-1px);background:rgba(0,113,227,.055)}
+.p-item::before,.row::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--src,transparent)}
 .p-item.needs{background:linear-gradient(90deg,var(--warm-soft),transparent 55%);border-color:rgba(192,106,24,.18)}
-.p-item.needs::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--warm)}
 .p-badge{width:27px;height:27px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700}
 .p-main{flex:1;min-width:0;display:block}
 button.p-main{border:0;background:transparent;text-align:left;padding:0}
@@ -192,7 +195,7 @@ button.p-main{border:0;background:transparent;text-align:left;padding:0}
 .sub{margin:8px 0 0;font-size:14.5px;color:var(--ink-2)}
 .warm{color:var(--warm);font-weight:650}
 .now-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
-.now-sync{font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+.now-sync{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
 .chips{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .chip{padding:7px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink-2)}
 .chip.is-active{background:var(--ink);color:var(--surface);border-color:var(--ink)}
@@ -200,11 +203,12 @@ button.p-main{border:0;background:transparent;text-align:left;padding:0}
 .row{position:relative;width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:13px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.025);cursor:pointer}
 .row:hover{transform:translateY(-1px);border-color:var(--line-2)}
 .row-needs{background:linear-gradient(90deg,var(--warm-soft),var(--surface) 38%);border-color:rgba(192,106,24,.16)}
-.row-needs::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--warm)}
 .row-quiet,.row-read{opacity:.46}
 .row-unread{background:linear-gradient(90deg,var(--warm-soft),var(--surface) 42%)}
 .ack{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;font-size:12px;padding:5px 10px;color:var(--ink)}
 .ack:hover{background:var(--soft)}
+.ack-all{border:1px solid var(--line-2);background:transparent;border-radius:999px;font-size:11px;font-weight:620;line-height:1.2;padding:4px 8px;color:var(--ink-2);white-space:nowrap}
+.ack-all:hover{background:var(--soft);color:var(--ink)}
 .menu{position:absolute;bottom:72px;right:0;z-index:26;min-width:148px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:var(--shadow-pop);display:none}
 .menu.is-open{display:block;pointer-events:auto}
 .bot-wrap.flip .menu{left:0;right:auto}
@@ -258,7 +262,7 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 .mini-title{font-size:13.5px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
 .mini-foot{display:flex;align-items:center;justify-content:space-between}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.group{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--src,var(--line));border-radius:var(--radius);overflow:hidden}
 .group-head{width:100%;display:flex;align-items:center;gap:11px;padding:14px 16px;border:0;background:transparent;text-align:left;border-bottom:1px solid var(--line)}
 .group-name{font-size:15px;font-weight:650}
 .group-count{font-size:12.5px;color:var(--ink-3);margin-left:auto}
@@ -376,10 +380,20 @@ let live = { bot: 'idle', dndTimed: false, syncedText: '刚刚同步', position:
 const $ = (sel) => document.querySelector(sel);
 const wrap = $('#botWrap');
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const plat = (id) => live.agents.find((item) => item.id === id) || { name: id, abbr: '·', color: '#333', tint: '#eee' };
-const badge = (id) => {
-  const item = plat(id);
-  return `<span class="p-badge" style="background:${item.tint};color:${item.color}">${esc(item.abbr)}</span>`;
+const plat = (id) => live.agents.find((item) => item.id === id) || { name: id, abbr: '·', color: '#8e8e93', tint: '#eee' };
+const hexColor = (value) => (/^#[0-9a-fA-F]{6}$/.test(value || '') ? value : '');
+const platformColor = (id) => hexColor(plat(id).color);
+const platformTint = (id) => hexColor(plat(id).tint) || '#eeeeee';
+const sourceStyle = (id) => {
+  const color = platformColor(id);
+  return color ? ` style="--src:${color}"` : '';
+};
+const badge = (id) => `<span class="p-badge" style="background:${platformTint(id)};color:${platformColor(id) || '#333'}">${esc(plat(id).abbr)}</span>`;
+const ackableDialogs = () => live.dialogs.filter((item) => item.status === 'unread' || item.status === 'running');
+const ackAllButton = (kind) => {
+  if (!ackableDialogs().length) return '';
+  const attr = kind === 'pop' ? 'data-pop="ack-all"' : 'data-action="ack-all"';
+  return `<button type="button" class="ack-all" ${attr} title="在跑和跑完未读的都放下，等你确认的还留着">一键知道了</button>`;
 };
 const statusHTML = (key) => `<span class="status ${S[key].cls}"><i class="sdot ${S[key].cls}"></i>${S[key].label}</span>`;
 
@@ -511,7 +525,7 @@ window.petOutside = () => {
 };
 
 let bubbleTimer;
-function showBubble(title, detail, kind) {
+function showBubble(title, detail, kind, color) {
   const options = live.reminders || REMIND_DEFAULT;
   const wellness = kind === 'wellness';
   if (!title) return false;
@@ -519,7 +533,9 @@ function showBubble(title, detail, kind) {
   if (ui.visual === 'dnd' || ui.pop || ui.main || live.presence !== 'running') return false;
   if (!wellness && ui.visual === 'asleep') return false;
   const node = $('#bubble');
-  node.innerHTML = detail ? `<b>${esc(title)}</b><small>${esc(detail)}</small>` : `<b>${esc(title)}</b>`;
+  const pip = wellness ? '' : hexColor(color);
+  const mark = pip ? `<i class="bubble-pip" style="background:${pip}"></i>` : '';
+  node.innerHTML = detail ? `<b>${mark}${esc(title)}</b><small>${esc(detail)}</small>` : `<b>${mark}${esc(title)}</b>`;
   node.classList.add('is-visible');
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => { node.classList.remove('is-visible'); fitWindow(); }, 6000);
@@ -540,7 +556,8 @@ function attentionBubble(rows, fallback) {
   const generic = !detail || detail === '正在进行' || detail === '有一件事等你确认' || detail === '跑完了，点知道了就放下' || detail === '已读' || detail === '在等你确认';
   const headline = generic ? fallback : (detail.startsWith(name) ? detail : `${name} ${detail}`);
   const more = rows.length > 1 ? `${first.title}，还有 ${rows.length - 1} 个` : first.title;
-  showBubble(headline, more);
+  const same = rows.every((item) => item.agentId === first.agentId);
+  showBubble(headline, more, undefined, same ? platformColor(first.agentId) : '');
 }
 let toastTimer;
 function toast(message) {
@@ -607,9 +624,9 @@ function paintBot(state) {
   badge.classList.toggle('is-live', dot && options.pulse !== false);
 }
 function ack(id) {
-  const ids = id ? [id] : live.dialogs.filter((item) => item.status === 'unread' || item.status === 'running').map((item) => item.id);
+  const ids = id ? [id] : ackableDialogs().map((item) => item.id);
   if (!ids.length) return;
-  command({ type: 'read', id: id || '*' });
+  command({ type: 'read', ids });
   const chosen = new Set(ids);
   live.dialogs.forEach((item) => {
     if (chosen.has(item.id) && (item.status === 'unread' || item.status === 'running')) {
@@ -620,7 +637,7 @@ function ack(id) {
   paintBot(ui.visual);
   if (ui.pop) renderPopover();
   renderBoard();
-  toast('已标为已读');
+  toast(ids.length > 1 ? `已把 ${ids.length} 条标成知道了` : '已标为已读');
 }
 
 function renderPopover() {
@@ -647,16 +664,16 @@ function renderPopover() {
   const running = runningDialogs();
   const unread = unreadDialogs();
   const foot = `<div class="pop-foot"><button class="link-btn" data-pop="main">打开同屏 ↗</button><span class="pop-actions"><button class="quiet-btn" data-pop="skin">皮肤</button><button class="quiet-btn" data-pop="settings">提醒设置</button></span></div>`;
+  const head = (title, extra) => `<div class="pop-head"><div class="pop-head-copy"><strong>${title}</strong><small>${esc(live.syncedText)} · ${live.agents.length} 个平台</small></div><span class="pop-sync"></span></div>${extra ? `<div class="pop-ack-row">${extra}</div>` : ''}`;
   if (!needs.length && !running.length && !unread.length) {
-    node.innerHTML = `<div class="pop-head"><div><strong>都处理完了</strong><small>${esc(live.syncedText)} · ${live.agents.length} 个平台</small></div><span class="pop-sync"></span></div>
-      <div class="pop-state" style="padding:6px 4px 18px"><div class="empty-icon"></div><h3>今天没有要紧的事</h3><p>没有对话在跑，也没有还没点知道了的。</p></div>
+    node.innerHTML = `${head('都处理完了')}<div class="pop-state" style="padding:6px 4px 18px"><div class="empty-icon"></div><h3>今天没有要紧的事</h3><p>没有对话在跑，也没有还没点知道了的。</p></div>
       <div class="pop-section-title">平台状态</div>${platGrid()}${foot}`;
     return;
   }
   const row = (item) => {
     const tone = item.status === 'unread' || item.status === 'needs' ? ' needs' : '';
     const ackBtn = item.status === 'needs' ? '<span class="p-arrow">↗</span>' : `<button type="button" class="ack" data-pop="ack" data-id="${esc(item.id)}">知道了</button>`;
-    return `<div class="p-item${tone}">${badge(item.agentId)}<button class="p-main" data-pop="item" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><b>${esc(item.title)}</b><small>${esc(item.preview)}</small></button>${ackBtn}</div>`;
+    return `<div class="p-item${tone}"${sourceStyle(item.agentId)}>${badge(item.agentId)}<button class="p-main" data-pop="item" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><b>${esc(item.title)}</b><small>${esc(item.preview)}</small></button>${ackBtn}</div>`;
   };
   const title = [
     running.length ? `${running.length} 个正在进行` : '',
@@ -668,14 +685,14 @@ function renderPopover() {
     running.length ? `${needs.length || unread.length ? '<div class="pop-label">在跑</div>' : ''}${running.map(row).join('')}` : '',
     unread.length ? `<div class="pop-label">跑完 · 未读</div>${unread.map(row).join('')}` : '',
   ].join('');
-  node.innerHTML = `<div class="pop-head"><div><strong>${title}</strong><small>${esc(live.syncedText)} · ${live.agents.length} 个平台</small></div><span class="pop-sync"></span></div>
+  node.innerHTML = `${head(title, ackAllButton('pop'))}
     ${blocks}
     <div class="pop-section-title">平台状态</div>${platGrid()}${foot}`;
 }
 function renderSettings() {
   const options = live.reminders || REMIND_DEFAULT;
   const row = (key, label) => `<button class="set-row" data-pop="set" data-key="${key}"><span>${label}</span><i>${options[key] === false ? '关' : '开'}</i></button>`;
-  const plats = live.agents.map((agent) => `<button class="set-row" data-pop="platform" data-agent="${esc(agent.id)}"><span>${esc(agent.name)}</span><i>${options.platforms[agent.id] === false ? '关' : '开'}</i></button>`).join('');
+  const plats = live.agents.map((agent) => `<button class="set-row" data-pop="platform" data-agent="${esc(agent.id)}"><span style="display:flex;align-items:center;gap:8px">${badge(agent.id)}${esc(agent.name)}</span><i>${options.platforms[agent.id] === false ? '关' : '开'}</i></button>`).join('');
   return `<div class="pop-head"><div><strong>提醒设置</strong><small>上面管角标和任务气泡。下面是它自己开口的时候。</small></div></div>
     ${row('dot', '跑完未读时，右上角一直亮点')}
     ${row('pulse', '这个点一直闪，直到我点知道了')}
@@ -737,8 +754,8 @@ function renderNow() {
     : ui.filter === 'unread' ? unread
     : [...needsDialogs(), ...runningDialogs(), ...unread];
   const chip = (key, label, count) => `<button class="chip${ui.filter === key ? ' is-active' : ''}" data-action="filter" data-filter="${key}">${label}${count !== undefined ? ` · ${count}` : ''}</button>`;
-  const row = (item, quietRow) => `<div class="row${item.status === 'needs' ? ' row-needs' : ''}${item.status === 'unread' ? ' row-unread' : ''}${quietRow ? ' row-read' : ''}" data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}">${badge(item.agentId)}<span class="row-main"><span class="row-title">${esc(item.title)}</span><span class="row-preview">${esc(item.preview)}</span></span><span class="row-side">${statusHTML(item.status)}<span class="row-time">${esc(item.time)}</span>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}</span></div>`;
-  $('#view-now').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">此刻</h1><p class="sub"><span class="warm">${needsCount} 个在等你</span> · ${runningCount} 个在跑 · ${unread.length} 个跑完未读</p></div><div class="now-sync">${esc(live.syncedText)}</div></div><div class="chips">${chip('all', '全部')}${chip('running', '在跑', runningCount)}${chip('unread', '跑完', unread.length)}</div><div class="stream">${visible.map((item) => row(item, false)).join('') || '<p class="sub">这里暂时没有对话。</p>'}</div>${reads.length && ui.filter === 'all' ? `<div class="section-label">已读</div><div class="stream">${reads.map((item) => row(item, true)).join('')}</div>` : ''}</div>`;
+  const row = (item, quietRow) => `<div class="row${item.status === 'needs' ? ' row-needs' : ''}${item.status === 'unread' ? ' row-unread' : ''}${quietRow ? ' row-read' : ''}"${sourceStyle(item.agentId)} data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}">${badge(item.agentId)}<span class="row-main"><span class="row-title">${esc(item.title)}</span><span class="row-preview">${esc(item.preview)}</span></span><span class="row-side">${statusHTML(item.status)}<span class="row-time">${esc(item.time)}</span>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}</span></div>`;
+  $('#view-now').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">此刻</h1><p class="sub"><span class="warm">${needsCount} 个在等你</span> · ${runningCount} 个在跑 · ${unread.length} 个跑完未读</p></div><div class="now-sync"><span>${esc(live.syncedText)}</span>${ackAllButton('board')}</div></div><div class="chips">${chip('all', '全部')}${chip('running', '在跑', runningCount)}${chip('unread', '跑完', unread.length)}</div><div class="stream">${visible.map((item) => row(item, false)).join('') || '<p class="sub">这里暂时没有对话。</p>'}</div>${reads.length && ui.filter === 'all' ? `<div class="section-label">已读</div><div class="stream">${reads.map((item) => row(item, true)).join('')}</div>` : ''}</div>`;
 }
 function renderGlance() {
   const group = (agent, index) => {
@@ -747,10 +764,10 @@ function renderGlance() {
     const hasNeeds = items.some((item) => item.status === 'needs' || item.status === 'unread');
     const collapsed = ui.collapsed.has(agent.id);
     const rows = items.map((item) => `<div class="g-item${item.status === 'read' ? ' row-read' : ''}" data-action="g-item" data-id="${esc(item.id)}"><div class="g-line"><span class="g-title">${esc(item.title)}</span>${statusHTML(item.status)}<span class="g-time">${esc(item.time)}</span></div><div class="g-detail"><p>${esc(item.preview)}</p>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}<button class="link-btn" data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}">${openLabel(item)}</button></div></div>`).join('') || '<div class="g-item"><div class="g-line"><span class="g-title">暂时没有对话</span></div></div>';
-    return `<div class="group${collapsed ? ' is-collapsed' : ''}"><button class="group-head" data-action="toggle-group" data-agent="${esc(agent.id)}">${badge(agent.id)}<span class="group-name">${esc(agent.name)}</span>${hasNeeds ? '<span class="group-flag"></span>' : ''}<span class="group-count">${active} 个还没放下</span><span class="chev">⌄</span></button><div class="group-items">${rows}</div></div>`;
+    return `<div class="group${collapsed ? ' is-collapsed' : ''}"${sourceStyle(agent.id)}><button class="group-head" data-action="toggle-group" data-agent="${esc(agent.id)}">${badge(agent.id)}<span class="group-name">${esc(agent.name)}</span>${hasNeeds ? '<span class="group-flag"></span>' : ''}<span class="group-count">${active} 个还没放下</span><span class="chev">⌄</span></button><div class="group-items">${rows}</div></div>`;
   };
   const needsCount = needsDialogs().length;
-  $('#view-glance').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">一览</h1><p class="sub">${live.agents.length} 个平台 · <span class="warm">${needsCount} 个在等你</span></p></div></div><div class="grid">${live.agents.map(group).join('')}</div></div>`;
+  $('#view-glance').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">一览</h1><p class="sub">${live.agents.length} 个平台 · <span class="warm">${needsCount} 个在等你</span></p></div>${ackAllButton('board')}</div><div class="grid">${live.agents.map(group).join('')}</div></div>`;
 }
 function renderBoard() {
   if (!ui.main) return;
@@ -902,6 +919,7 @@ $('#popover').addEventListener('click', (event) => {
   const action = target.dataset.pop;
   if (action === 'item') openAgent(target.dataset.agent, target.dataset.dialog, target.querySelector('b')?.textContent || '');
   else if (action === 'ack') ack(target.dataset.id);
+  else if (action === 'ack-all') ack();
   else if (action === 'main') openMain();
   else if (action === 'settings') { ui.settings = true; ui.skinOpen = false; renderPopover(); }
   else if (action === 'settings-close' || action === 'skin-close') { ui.settings = false; ui.skinOpen = false; renderPopover(); }
@@ -946,6 +964,7 @@ document.addEventListener('click', (event) => {
   const action = target.dataset.action;
   if (action === 'filter') { ui.filter = target.dataset.filter; renderNow(); }
   else if (action === 'ack') ack(target.dataset.id);
+  else if (action === 'ack-all') ack();
   else if (action === 'open') openAgent(target.dataset.agent, target.dataset.dialog, '');
   else if (action === 'toggle-group') {
     const id = target.dataset.agent;
