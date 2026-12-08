@@ -81,8 +81,12 @@ codesign -s - --force bin/pet-overlay
 
 源码改完就提交并推到 `main`：`git@github.com:mingmingde5106/agent-pulse.git`。提交说明写这次代码或文档自己的变化。
 
-推送走 SSH。不要改 git config，也不要改系统 DNS。若 `github.com` 被解析到 `28.0.0.0/8`，22 端口的 SSH 握手会超时，这时用 DNS over HTTPS 查 `ssh.github.com` 的当前地址，走 443 端口。主机密钥要对上 GitHub 公布的 Ed25519 指纹 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`。
+单次提交不要改 git config。作者和提交者都用环境变量：`GIT_AUTHOR_NAME=mingmingde5106`，`GIT_AUTHOR_EMAIL=37437515+mingmingde5106@users.noreply.github.com`，`GIT_COMMITTER_NAME` 和 `GIT_COMMITTER_EMAIL` 用同样两个值。
+
+推送走 SSH。不要改系统 DNS。若 `github.com` 被解析到 `28.0.0.0/8`，用 DNS over HTTPS 查 `ssh.github.com` 的当前地址，走 443 端口。主机密钥要对上 GitHub 公布的 Ed25519 指纹 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`。命令写法在 [HANDOFF.md](HANDOFF.md)。
 
 四个平台仍是四种包。不要把 Cursor 的 vsix 拿去当 Codex、WorkBuddy 或 DeepSeek Harness 的包。仓库话题 `dsh-plugin` 已经加上。
 
-本机若有 `~/.cursor/skills/publish-accounts/SKILL.md`，发布、开源或上传时先读它，再按其中已经登录的账号操作。密码、令牌、证件号不要向用户索取，也不要写进仓库或对话。
+本机若有 `~/.cursor/skills/publish-accounts/SKILL.md`，改这个仓库或发布时先读它。仓库目录、Node 位置、编辑器实际路径和 SSH 是否已配好都写在那里。密码、令牌、证件号不要向用户索取，也不要写进仓库或对话。
+
+开发对话只写这一次要改的行为。常驻约定以本文为准，不在提示词里重复。结束对话时不要归档。

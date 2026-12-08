@@ -40,7 +40,7 @@ codesign -s - --force bin/pet-overlay
 npx @vscode/vsce package
 ```
 
-`cursor` 往往不在 PATH 上。安装与重载用下面的完整路径，并且要在**普通编辑器窗口**里做。Agents 对话窗口重载不会把机器人调出来。
+`cursor` 往往不在 PATH 上。下面的路径对应应用包名叫 `Cursor.app` 的情况。本机应用包若是别的名字，改用那个包里的 `Contents/Resources/app/bin/cursor`。安装和重载都在**普通编辑器窗口**里做。Agents 对话窗口重载不会把机器人调出来。
 
 ```bash
 /Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension ./agent-pulse-0.1.0.vsix --force
@@ -112,6 +112,14 @@ Cursor 的用户设置里没有改过 `agentPulse.*`，新机器保持 `package.
 如果以后确实要带走某一份 SQLite，在源应用停止写入之后执行 `sqlite3 <库> ".backup '<目标文件>'"`，不要在文件正在被写入时用 `cp`。这次迁移没有带走上面任何一份库。
 
 `~/.cursor/skills` 和 `~/.agents/skills` 里除 `publish-accounts` 以外的技能，不属于 AgentPulse 的运行数据，这次没有打包。
+
+## 已经接手的开发机
+
+2026-12-08 这次迁移已经完成。继续开发时不要重做克隆、安装依赖、编译签名、恢复状态或生成密钥。
+
+本机仓库目录、Node 安装位置、编辑器实际路径、屏幕范围，以及 SSH 公钥是否已经加到 GitHub，写在 `~/.cursor/skills/publish-accounts/SKILL.md` 的 AgentPulse 一节。这些路径属于这台 Mac，不写进公开仓库。某个客户端没安装时，卡片显示未启动，不表示接手失败。
+
+之后的开发对话只写这一次要改的行为。
 
 ## 接手后先确认
 

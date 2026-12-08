@@ -56,7 +56,7 @@ npx @vscode/vsce package
 /Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension ./agent-pulse-0.1.0.vsix --force
 ```
 
-本机的 `cursor` 不在 PATH 上，用上面这条完整路径。也可以在命令面板执行 **Extensions: Install from VSIX...**。
+本机的 `cursor` 不在 PATH 上。应用包若叫 `Cursor.app`，用上面这条完整路径；否则用实际应用包里的 `Contents/Resources/app/bin/cursor`。也可以在命令面板执行 **Extensions: Install from VSIX...**。
 
 装好后，在**普通编辑器窗口**里执行 **Developer: Reload Window**（「开发人员: 重新加载窗口」）。Agents 对话窗口不会加载这个插件，在那里重载，机器人不会出现。也可以新开一个普通窗口：
 
