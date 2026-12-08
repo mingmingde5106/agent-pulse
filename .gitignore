@@ -9,3 +9,4 @@ bin/pet-overlay
 *.key
 credentials.json
 credentials.yaml
+*.log
