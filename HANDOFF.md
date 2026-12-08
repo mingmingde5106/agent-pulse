@@ -30,22 +30,28 @@ GIT_SSH_COMMAND='ssh -p 443 -o HostName=<ssh.github.com 的当前地址> -o Host
 
 ## 编译并让机器人出现
 
-在仓库根目录：
+在仓库根目录执行安装脚本。它会安装依赖、编译、在这台 Mac 上签名透明窗口、打成 VSIX 并装进 Cursor 或 VS Code，然后打开一个普通编辑器窗口。加上 `--no-launch` 时不打开窗口。这条只安装带桌面机器人的编辑器扩展。
+
+```bash
+./scripts/install-macos.sh
+```
+
+脚本会依次找 `cursor`、`/Applications/Cursor.app` 和 VS Code 的命令行。应用包不叫 `Cursor.app` 时，用那个包里的 `Contents/Resources/app/bin/cursor`。这台已经接手的机器上，实际路径写在 `~/.cursor/skills/publish-accounts/SKILL.md`，不写进公开仓库。安装和重载都在**普通编辑器窗口**里做。Agents 对话窗口重载不会把机器人调出来。
+
+要自己分步做时，命令就是脚本里的这几步：
 
 ```bash
 npm install
 npm run compile
+node scripts/check-skins.js
 clang -fobjc-arc -framework Cocoa -framework WebKit -o bin/pet-overlay native/macos/PetOverlay.m
 codesign -s - --force bin/pet-overlay
 npx @vscode/vsce package
-```
-
-`cursor` 往往不在 PATH 上。下面的路径对应应用包名叫 `Cursor.app` 的情况。本机应用包若是别的名字，改用那个包里的 `Contents/Resources/app/bin/cursor`。安装和重载都在**普通编辑器窗口**里做。Agents 对话窗口重载不会把机器人调出来。
-
-```bash
 /Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension ./agent-pulse-0.1.0.vsix --force
 /Applications/Cursor.app/Contents/Resources/app/bin/cursor --classic -n .
 ```
+
+`node scripts/check-skins.js` 核对 `media/skins.js` 和 `src/companion/skinIds.ts` 是同一份 35 款皮肤。GitHub Actions 也会跑它。
 
 也可以不打包，直接用 Cursor 打开仓库后按 **F5**。调试行为和已安装扩展是两条路径。比较差异时用 F5，不必先覆盖已经装上的版本。
 
@@ -115,17 +121,17 @@ Cursor 的用户设置里没有改过 `agentPulse.*`，新机器保持 `package.
 
 ## 已经接手的开发机
 
-2026-12-08 这次迁移已经完成。继续开发时不要重做克隆、安装依赖、编译签名、恢复状态或生成密钥。
+2026-12-08 这次迁移已经完成。同一天，桌面机器人换成 `media/skins.js` 里的六套主题、共 35 款，分享安装改成仓库里的 `scripts/install-macos.sh`，这两项都在 `main` 上。继续开发时不要重做克隆、安装依赖、编译签名、恢复状态、生成密钥，也不要重做皮肤目录或安装脚本。
 
-本机仓库目录、Node 安装位置、编辑器实际路径、屏幕范围，以及 SSH 公钥是否已经加到 GitHub，写在 `~/.cursor/skills/publish-accounts/SKILL.md` 的 AgentPulse 一节。这些路径属于这台 Mac，不写进公开仓库。某个客户端没安装时，卡片显示未启动，不表示接手失败。
+本机仓库目录、Node 安装位置、编辑器实际路径、当前皮肤、屏幕范围，以及 SSH 公钥是否已经加到 GitHub，写在 `~/.cursor/skills/publish-accounts/SKILL.md` 的 AgentPulse 一节。这些属于这台 Mac，不写进公开仓库。某个客户端没安装时，卡片显示未启动，不表示接手失败。发给别人时给仓库链接，让对方自己跑安装脚本。不要把本机的 `globalStorage` 或 ad-hoc 签名的 `bin/pet-overlay` 发给对方。
 
 之后的开发对话只写这一次要改的行为。
 
 ## 接手后先确认
 
-1. `npm run compile` 通过。
+1. `npm run compile` 和 `node scripts/check-skins.js` 通过。
 2. `bin/pet-overlay` 是在这台 Mac 上刚刚编译并签名的。
-3. 普通编辑器窗口里能看到机器人，皮肤是双段。`skin.json` 里旧的 `e` 会在启动时写成 `duo`。
+3. 普通编辑器窗口里能看到机器人，皮肤是 `skin.json` 里的那一款。旧的 `a` 到 `j` 会在启动时写成新 id，其中 `e` 变成 `duo`（双段）。已经写成新 id 之后，不要再改回去。
 4. 提醒里呼吸灯和等待数量是关的，气泡是开的。久坐提醒和偶尔说一句在旧账本里没有记录，当前源码会按默认打开。
 5. `git status` 干净，`git rev-parse HEAD` 与 `origin/main` 相同。
 6. 五个客户端没装全时，对应卡片显示未启动。这不表示迁移失败。
