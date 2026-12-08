@@ -8,11 +8,27 @@
 >
 > 采集只发生在本机。进程探针只用 Node.js 自带模块，看板是原生 HTML / CSS / JavaScript，不依赖 React、Vue 或打包器。
 
+## 安装桌面机器人
+
+把仓库链接发给对方即可：[github.com/mingmingde5106/agent-pulse](https://github.com/mingmingde5106/agent-pulse)。
+
+对方在 macOS 上克隆后执行仓库里的安装脚本。脚本可以先打开读一遍，它只做这台机器上的编译和安装，不上传任何东西：
+
+```bash
+git clone https://github.com/mingmingde5106/agent-pulse.git
+cd agent-pulse
+./scripts/install-macos.sh
+```
+
+需要 Node.js 20 及以上、Xcode 命令行工具，以及 Cursor 或 VS Code。脚本会安装依赖、编译、在这台 Mac 上签名透明窗口、打成 VSIX 并装进编辑器，然后打开一个普通编辑器窗口。这个窗口要留着。Agents 对话窗口里不会出现机器人。商店搜索里目前找不到这只扩展。
+
+这条只安装带桌面机器人的编辑器扩展。Codex、WorkBuddy、DeepSeek Harness 仍是另外三种包，见 [快速开始](#快速开始)。
+
 ## 目录
 
 | 开始使用 | 功能 | 说明 |
 | :--- | :--- | :--- |
-| [这是什么](#这是什么) [核心能力](#核心能力) [快速开始](#快速开始) | [桌面机器人](#桌面机器人) [看板](#看板) [状态怎么判](#状态怎么判) [设置](#设置) | [已知边界](#已知边界) [它读什么、不读什么](#它读什么不读什么) [开发](#开发) [开发规则](AGENTS.md) [换一台 Mac](HANDOFF.md) [许可证](#许可证) |
+| [安装桌面机器人](#安装桌面机器人) [这是什么](#这是什么) [核心能力](#核心能力) [快速开始](#快速开始) | [桌面机器人](#桌面机器人) [看板](#看板) [状态怎么判](#状态怎么判) [设置](#设置) | [已知边界](#已知边界) [它读什么、不读什么](#它读什么不读什么) [开发](#开发) [开发规则](AGENTS.md) [换一台 Mac](HANDOFF.md) [许可证](#许可证) |
 
 ## 这是什么
 
@@ -31,7 +47,7 @@ AgentPulse 看的是这台 Mac 上已经装好的客户端，不是再做一个�
 | 一眼看谁在忙 | 每两秒采一次本机进程、CPU、内存和数据目录 |
 | 别漏掉等人确认的那一轮 | 等待确认的卡片排到最前，琥珀色边框加呼吸灯，机器人角上显示数量 |
 | 知道谁刚刚跑完 | 跑完只冒一次气泡；还没点「知道了」，右上角的点一直亮 |
-| 换个形态看着 | 十款皮肤：胶囊方头、圆球、竖胶囊、折纸方、双段塔、墨点，以及电子猫、电子狗、电子猪、电子兔。换的是外形，眼睛和角标的意思不变 |
+| 换个形态看着 | 六个主题、三十五款皮肤：纯粹、堆叠机器人、深海、复古电子、纸艺手作、天体。换的是外形。眼睛、执行时的动效和角标的意思不变 |
 | 坐太久被轻轻提一下 | 连续操作满一小时，提醒起来活动；中间偶尔说一句，有时是冷笑话。有对话在等你时不插话。两项都可以单独关掉 |
 | 在别的宿主里问同一份状态 | Codex 插件、WorkBuddy 技能、DeepSeek Harness 插件都调用同一条采集，不另起一只桌面机器人 |
 
@@ -47,24 +63,11 @@ AgentPulse 看的是这台 Mac 上已经装好的客户端，不是再做一个�
 
 公开扩展 ID 是 `mingmingde5106.agent-pulse`，发布者是 `mingmingde5106`。扩展面板走 [Open VSX](https://open-vsx.org)，不走微软 Marketplace。
 
-命名空间所有权还在审核（[EclipseFdn/open-vsx.org#16544](https://github.com/EclipseFdn/open-vsx.org/issues/16544)）。通过之前，商店搜索里找不到它，已上传的 0.1.0 在命名空间页是未激活。本机可以先装 VSIX。
+命名空间所有权还在审核（[EclipseFdn/open-vsx.org#16544](https://github.com/EclipseFdn/open-vsx.org/issues/16544)）。通过之前，商店搜索里找不到它，已上传的 0.1.0 在命名空间页是未激活。安装走仓库里的 [安装脚本](#安装桌面机器人)，不要去商店里搜。
 
-```bash
-npm install
-npm run compile
-npx @vscode/vsce package
-/Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension ./agent-pulse-0.1.0.vsix --force
-```
+脚本会打开一个普通编辑器窗口。窗口已经开着时，在那个普通窗口里执行 **Developer: Reload Window**（「开发人员: 重新加载窗口」）。Agents 对话窗口不会加载这个插件，在那里重载，机器人不会出现。
 
-本机的 `cursor` 不在 PATH 上。应用包若叫 `Cursor.app`，用上面这条完整路径；否则用实际应用包里的 `Contents/Resources/app/bin/cursor`。也可以在命令面板执行 **Extensions: Install from VSIX...**。
-
-装好后，在**普通编辑器窗口**里执行 **Developer: Reload Window**（「开发人员: 重新加载窗口」）。Agents 对话窗口不会加载这个插件，在那里重载，机器人不会出现。也可以新开一个普通窗口：
-
-```bash
-/Applications/Cursor.app/Contents/Resources/app/bin/cursor --classic -n .
-```
-
-这个普通窗口要留着。关掉最后一个加载了本插件的窗口后，大约 12 秒机器人会自己退出。状态栏里的 AgentPulse 仍可打开原来的监控看板。
+这个普通窗口要留着。关掉最后一个加载了本插件的窗口后，大约 12 秒机器人会自己退出。状态栏里的 AgentPulse 仍可打开原来的监控看板。找不到 `cursor` 命令时，脚本会改用本机的 Cursor 或 VS Code。仍然找不到时，VSIX 留在仓库目录，用命令面板 **Extensions: Install from VSIX...** 安装。
 
 以前装过的 `local.agent-pulse` 是另一个扩展，公开包不会覆盖它。
 
@@ -131,7 +134,7 @@ node scripts/snapshot.js --text
 - 连续操作满一个小时，它会提醒起来走一走、看看远处或活动肩膀。大约每半小时，没事的时候再说一句，有时是一句冷笑话。计时看的是键盘和鼠标有没有停，停大约 8 分钟这一轮重新算。
 - 提醒设置里可以分别关掉「连续坐满一小时」和「偶尔说一句」。静音后进入勿扰：不再冒气泡，角标也先不亮。监控本身继续。
 
-皮肤选择记在扩展的 `globalStorage/pet/skin.json`，默认是胶囊方头。多个窗口不会各画一只机器人。Cursor 全部退出，或最后一个普通编辑器窗口关掉之后，它会跟着消失。
+皮肤选择记在扩展的 `globalStorage/pet/skin.json`。目录在 `media/skins.js`，六个主题共三十五款，默认是胶囊。以前选过的 `a` 到 `j` 会在下次启动时换成对应的新皮肤，双段塔会变成双段。待命、执行、完成、需要确认、勿扰和休息共用同一套眼睛。执行时，带环的款会转一圈细弧，天线、履带、气泡、扫描线这些只在执行时动。角上仍是等待的数量，或还没点「知道了」的那个点。多个窗口不会各画一只机器人。Cursor 全部退出，或最后一个普通编辑器窗口关掉之后，它会跟着消失。
 
 这只透明窗口只属于 Cursor。Codex、WorkBuddy 和 DeepSeek Harness 的外壳只调用采集，不启动它。
 
@@ -213,7 +216,7 @@ node scripts/snapshot.js --text
 - **豆包没有逐条时间。** 本地索引不带每条对话的时间，最近活跃显示为无记录，顺序与豆包侧边栏一致。豆包侧「刚生成完就变成未读」也还没有单独信号，采集不会为了这件事去猜。
 - **只有 Codex 能回到那一条对话。** Cursor、WorkBuddy、豆包和 DeepSeek Harness 只打开应用。
 - **机器人只出现在普通编辑器窗口。** Agents 窗口重载不会让它出现。关掉最后一个普通窗口，大约 12 秒后它退出。
-- **透明窗口的二进制不在仓库里。** `bin/pet-overlay` 是本机 ad-hoc 签名的文件。克隆之后需要自己编译，命令在 [开发](#开发)。
+- **透明窗口的二进制不在仓库里。** `bin/pet-overlay` 要在使用它的那台 Mac 上编译并 ad-hoc 签名。[安装脚本](#安装桌面机器人)会做这件事。命令也可以自己在 [开发](#开发)里执行。
 
 ## 它读什么、不读什么
 
@@ -249,7 +252,7 @@ codesign -s - --force bin/pet-overlay
 | 对话列表缺了、标题错了、状态不对 | `src/probes/dialogProbe.ts`、`src/probes/aggregator.ts` |
 | 通知、状态栏、唤起窗口、打开目录、暂停和恢复机器人 | `src/extension.ts` |
 | 已读、提醒设置、暂停和退出 | `src/companion/petHost.ts` |
-| 桌面机器人、气泡、小看板、同屏、右键菜单、皮肤、活动提醒 | `media/companion.html`、`src/companion/petHost.ts`、`native/macos/PetOverlay.m` |
+| 桌面机器人、气泡、小看板、同屏、右键菜单、皮肤、活动提醒 | `media/companion.html`、`media/skins.js`、`src/companion/petHost.ts`、`src/companion/skinIds.ts`、`native/macos/PetOverlay.m` |
 | 轮询间隔、CPU 阈值、进程关键字 | `package.json` 的 `contributes.configuration` |
 | 四个市场各交什么 | [DISTRIBUTION.md](DISTRIBUTION.md) |
 

@@ -20,7 +20,7 @@
 | 对话列表缺了、标题错了、状态不对 | `src/probes/dialogProbe.ts`、`src/probes/aggregator.ts` |
 | 通知、状态栏、唤起窗口、打开目录、暂停和恢复机器人 | `src/extension.ts` |
 | 已读、提醒设置、暂停和退出 | `src/companion/petHost.ts` |
-| 桌面机器人、气泡、小看板、同屏、右键菜单、皮肤、活动提醒 | `media/companion.html`、`src/companion/petHost.ts`、`native/macos/PetOverlay.m` |
+| 桌面机器人、气泡、小看板、同屏、右键菜单、皮肤、活动提醒 | `media/companion.html`、`media/skins.js`、`src/companion/petHost.ts`、`src/companion/skinIds.ts`、`native/macos/PetOverlay.m` |
 | 轮询间隔、CPU 阈值、进程关键字 | `package.json` 的 `contributes.configuration` |
 
 ## 不放进仓库
@@ -43,7 +43,7 @@
 
 | 文件 | 内容 |
 | :--- | :--- |
-| `pet/skin.json` | 皮肤 id，`a` 到 `j` |
+| `pet/skin.json` | 皮肤 id，见 `media/skins.js`。旧的 `a` 到 `j` 会在下次启动时写成对应的新 id |
 | `pet/reminders.json` | 角标、气泡、久坐、冷笑话、各平台开关 |
 | `pet/reads.json` | 已读账本。缺这个文件时，第一次见到的已结束对话会先记成已读 |
 | `pet/position.json` | 窗口坐标，跟当时的屏幕布局绑在一起 |

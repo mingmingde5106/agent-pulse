@@ -37,6 +37,8 @@ macOS 透明窗口只属于 Cursor。它依赖 `bin/pet-overlay`、WebKit 和扩
 
 本机以前装过的 `local.agent-pulse` 是另一个扩展，公开包不会覆盖它。打包命令是 `npx @vscode/vsce package`。0.1.0 已经上传。命名空间所有权还在 [EclipseFdn/open-vsx.org#16544](https://github.com/EclipseFdn/open-vsx.org/issues/16544)，通过之前商店搜索里找不到，命名空间页上是未激活。发布令牌不要写进仓库。
 
+把仓库链接发给别人时，对方在 macOS 上执行 `scripts/install-macos.sh`。脚本在对方机器上编译透明窗口再装进 Cursor 或 VS Code。这不是 Open VSX 上架，也不代替另外三种包。
+
 ### Codex：插件目录，或仓库市场
 
 公开目录和 ChatGPT 共用，上传的是带 `plugin.json` 的 ZIP，过检查和审核。不审核就能分发的是本仓库的 `.agents/plugins/marketplace.json`。安装方式是 `codex plugin marketplace add`，指向这个仓库。

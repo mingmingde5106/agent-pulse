@@ -1,0 +1,26 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run compile
+      - run: node scripts/check-skins.js
+      - run: bash -n scripts/install-macos.sh
+
+  overlay:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: clang -fobjc-arc -framework Cocoa -framework WebKit -o /tmp/pet-overlay native/macos/PetOverlay.m

@@ -125,7 +125,7 @@ Cursor 的用户设置里没有改过 `agentPulse.*`，新机器保持 `package.
 
 1. `npm run compile` 通过。
 2. `bin/pet-overlay` 是在这台 Mac 上刚刚编译并签名的。
-3. 普通编辑器窗口里能看到机器人，皮肤是双段塔（`skin.json` 的 `e`）。
+3. 普通编辑器窗口里能看到机器人，皮肤是双段。`skin.json` 里旧的 `e` 会在启动时写成 `duo`。
 4. 提醒里呼吸灯和等待数量是关的，气泡是开的。久坐提醒和偶尔说一句在旧账本里没有记录，当前源码会按默认打开。
 5. `git status` 干净，`git rev-parse HEAD` 与 `origin/main` 相同。
 6. 五个客户端没装全时，对应卡片显示未启动。这不表示迁移失败。

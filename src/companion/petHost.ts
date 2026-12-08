@@ -5,6 +5,7 @@ import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { Socket, connect as connectNet } from 'net';
 import * as path from 'path';
 import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
+import { DEFAULT_SKIN, PetSkin, resolveSkin } from './skinIds';
 
 const HEARTBEAT_STALE_MS = 12000;
 const DND_MS = 60 * 60 * 1000;
@@ -23,7 +24,7 @@ type PetDialogStatus = 'needs' | 'running' | 'unread' | 'read';
 type PetBot = 'idle' | 'active' | 'needs' | 'dnd' | 'asleep';
 type Presence = 'running' | 'paused' | 'stopped';
 
-export type PetSkin = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j';
+export type { PetSkin } from './skinIds';
 
 export interface ReminderSettings {
   dot: boolean;
@@ -99,7 +100,7 @@ export class PetHost {
   private dndUntil = 0;
   private position: PetPosition | null = null;
   private presence: Presence = 'running';
-  private skin: PetSkin = 'a';
+  private skin: PetSkin = DEFAULT_SKIN;
   private reminders: ReminderSettings = defaultReminders();
   private workAnchor = 0;
   private markedHour = 0;
@@ -228,7 +229,11 @@ export class PetHost {
     this.reminders = normalizeReminders(await readJson<Partial<ReminderSettings>>(path.join(this.directory, 'reminders.json')));
     if (!this.skinLoaded) {
       const saved = await readJson<{ id?: unknown }>(path.join(this.directory, 'skin.json'));
-      this.skin = isSkin(saved?.id) ? saved.id : 'a';
+      const resolved = resolveSkin(saved?.id);
+      this.skin = resolved ?? DEFAULT_SKIN;
+      if (resolved && saved?.id !== resolved) {
+        await fs.writeFile(path.join(this.directory, 'skin.json'), JSON.stringify({ id: resolved }));
+      }
       this.skinLoaded = true;
     }
     if (!this.workLoaded) {
@@ -345,6 +350,11 @@ export class PetHost {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(html);
       return;
     }
+    if (req.method === 'GET' && url.pathname === '/skins.js') {
+      const js = await fs.readFile(path.join(path.dirname(this.page), 'skins.js'));
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }).end(js);
+      return;
+    }
     if (req.method === 'GET' && url.pathname === '/state') {
       const body = JSON.stringify(this.view());
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(body);
@@ -412,8 +422,12 @@ export class PetHost {
       await fs.writeFile(path.join(this.directory, 'reminders.json'), JSON.stringify(this.reminders));
       return;
     }
-    if (command.type === 'skin' && isSkin(command.id)) {
-      this.skin = command.id;
+    if (command.type === 'skin') {
+      const next = resolveSkin(command.id);
+      if (!next) {
+        return;
+      }
+      this.skin = next;
       await fs.writeFile(path.join(this.directory, 'skin.json'), JSON.stringify({ id: this.skin }));
       return;
     }
@@ -726,11 +740,6 @@ function stringList(value: unknown[], limit: number): string[] {
     }
   }
   return ids;
-}
-
-function isSkin(value: unknown): value is PetSkin {
-  return value === 'a' || value === 'b' || value === 'c' || value === 'd' || value === 'e' || value === 'f'
-    || value === 'g' || value === 'h' || value === 'i' || value === 'j';
 }
 
 function clampHour(value: number): number {
