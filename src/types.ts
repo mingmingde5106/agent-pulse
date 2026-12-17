@@ -1,5 +1,4 @@
-import * as os from 'os';
-import * as path from 'path';
+import { HOST, Host, appDataDir, hostPath } from './host';
 
 export type AgentId = 'cursor' | 'codex' | 'workbuddy' | 'doubao' | 'harness';
 
@@ -178,22 +177,24 @@ export function isAgentId(value: unknown): value is AgentId {
   return value === 'cursor' || value === 'codex' || value === 'workbuddy' || value === 'doubao' || value === 'harness';
 }
 
-export function defaultDataDir(id: AgentId): string {
-  const home = os.homedir();
+export function dataDirFor(host: Host, id: AgentId): string {
+  const paths = hostPath(host);
   switch (id) {
     case 'cursor':
-      return path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'workspaceStorage');
+      return paths.join(appDataDir(host, 'Cursor'), 'User', 'workspaceStorage');
     case 'codex':
-      return path.join(home, '.codex');
+      return paths.join(host.home, '.codex');
     case 'workbuddy':
-      return path.join(home, 'Library', 'Application Support', 'Workbuddy');
+      return appDataDir(host, 'Workbuddy');
     case 'doubao':
-      return path.join(home, 'Library', 'Application Support', 'Doubao');
+      return appDataDir(host, 'Doubao');
     case 'harness':
-      return path.join(home, '.dsh');
-    default:
-      return home;
+      return paths.join(host.home, '.dsh');
   }
+}
+
+export function defaultDataDir(id: AgentId): string {
+  return dataDirFor(HOST, id);
 }
 
 export function relativeTime(timestamp: number, now = Date.now()): string {

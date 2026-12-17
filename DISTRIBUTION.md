@@ -9,7 +9,8 @@ AgentPulse 0.1.0 只有一套监控逻辑。四个市场要的是四种包。不
 | 逻辑 | 位置 |
 | --- | --- |
 | 状态模型：未启动、等待确认、思考/执行中、空闲 | `src/types.ts`、`src/probes/aggregator.ts` |
-| macOS 进程、CPU、内存、443 连接 | `src/probes/processProbe.ts` |
+| 每个系统上的数据目录、sqlite3 位置、唤起命令 | `src/host.ts` |
+| macOS 和 Windows 的进程、CPU、内存、443 连接 | `src/probes/processProbe.ts`。Windows 采样在 `src/probes/winProcess.ts`、`src/winShell.ts` |
 | 各客户端数据目录和任务摘要 | `src/probes/fileProbe.ts` |
 | 最近对话 | `src/probes/dialogProbe.ts`、`src/probes/harnessProbe.ts` |
 | 一次文本快照 | `src/collect.ts`，编译后是 `out/collect.js` |
@@ -22,12 +23,12 @@ AgentPulse 0.1.0 只有一套监控逻辑。四个市场要的是四种包。不
 
 | 宿主 | 用户最终安装的东西 | 本仓库里的外壳 | 不包含 |
 | --- | --- | --- | --- |
-| Cursor | Open VSX 上的 VSIX | 现有扩展：`package.json`、`src/extension.ts`、看板、`media/companion.html`、`native/macos/PetOverlay.m` | 不能把这份 VSIX 当成另外三个市场的包 |
+| Cursor | Open VSX 上的 VSIX | 现有扩展：`package.json`、`src/extension.ts`、看板、`media/companion.html`、`native/macos/PetOverlay.m`、`native/windows/PetOverlay.cs` | 不能把这份 VSIX 当成另外三个市场的包 |
 | Codex | 带 `plugin.json` 的插件。不经审核的安装入口是仓库里的 `.agents/plugins/marketplace.json` | `plugins/agent-pulse/`：技能 + 本机 stdio MCP | 桌面机器人和透明窗口 |
 | WorkBuddy | 开放平台上的技能、专家或 HTTPS 连接器 | `distrib/workbuddy/skill/`：一份技能 | 专家包、连接器、透明窗口 |
 | DeepSeek Harness | `apply(ctx)` 插件，用 npm 包或 git 地址装进 profile | `distrib/deepseek/index.mjs` 和 `cordis.patch.yml` | 官方市场条目、透明窗口 |
 
-macOS 透明窗口只属于 Cursor。它依赖 `bin/pet-overlay`、WebKit 和扩展的 UI 进程。Codex 插件、WorkBuddy 技能和 Harness 的 `apply(ctx)` 都叫同一条采集命令，不启动这只机器人。
+透明窗口只属于 Cursor。macOS 上它依赖 `bin/pet-overlay`、WebKit 和扩展的 UI 进程。Windows 上它依赖 `bin\win32\pet-overlay.exe`、两个 WebView2 DLL 和系统自带的 WebView2 Runtime。Codex 插件、WorkBuddy 技能和 Harness 的 `apply(ctx)` 都叫同一条采集命令，不启动这只机器人。三个外壳用 `process.execPath` 跑 `out/collect.js`，所以在 Windows 上也能拿到状态。
 
 ## 四个包分别怎么交
 
@@ -37,7 +38,9 @@ macOS 透明窗口只属于 Cursor。它依赖 `bin/pet-overlay`、WebKit 和扩
 
 本机以前装过的 `local.agent-pulse` 是另一个扩展，公开包不会覆盖它。打包命令是 `npx @vscode/vsce package`。0.1.0 已经上传。命名空间所有权还在 [EclipseFdn/open-vsx.org#16544](https://github.com/EclipseFdn/open-vsx.org/issues/16544)，通过之前商店搜索里找不到，命名空间页上是未激活。发布令牌不要写进仓库。
 
-把仓库链接发给别人时，对方在 macOS 上执行 `scripts/install-macos.sh`。脚本在对方机器上编译透明窗口再装进 Cursor 或 VS Code。这不是 Open VSX 上架，也不代替另外三种包。
+把仓库链接发给别人时，对方在 macOS 上执行 `scripts/install-macos.sh`，在 Windows 11 上执行 `scripts/install-windows.ps1`。脚本在对方机器上编译透明窗口再装进 Cursor 或 VS Code。这不是 Open VSX 上架，也不代替另外三种包。
+
+一份 VSIX 只带打包那台系统的透明窗口。Open VSX 上的 0.1.0 是在 Mac 上打的，装到 Windows 上有看板，没有机器人。按系统分别打包还没有做。
 
 ### Codex：插件目录，或仓库市场
 
@@ -87,6 +90,8 @@ git 地址安装用 `dsh plugin --profile web add <git 地址>`。git 安装拿�
 ## 公开仓库时不要放进去的东西
 
 - `bin/pet-overlay`：本机 ad-hoc 签名的二进制。源码是 `native/macos/PetOverlay.m`，编译命令写在 README 的「开发」一节。
+- `bin\win32\`：Windows 上编译出的 `pet-overlay.exe`，以及下载的 WebView2 DLL 和 `sqlite3.exe`。源码是 `native/windows/PetOverlay.cs`。
+- `.cache/`：Windows 安装脚本下载的压缩包。
 - `node_modules/`、`out/`、`*.vsix`。
 - `.env`、密钥、令牌、`credentials.yaml`。发布用的 Open VSX 令牌只留在你本机的 `ovsx` 登录里。
 

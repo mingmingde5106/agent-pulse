@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: node scripts/check-skins.js
+      - run: node scripts/check-host.js
       - run: bash -n scripts/install-macos.sh
 
   overlay:
@@ -24,3 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: clang -fobjc-arc -framework Cocoa -framework WebKit -o /tmp/pet-overlay native/macos/PetOverlay.m
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -BuildOnly
+      - run: node scripts/check-host.js

@@ -2,7 +2,8 @@ node_modules/
 out/
 *.vsix
 .DS_Store
-bin/pet-overlay
+bin/
+.cache/
 .env
 .env.*
 *.pem

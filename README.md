@@ -1,8 +1,8 @@
 # AgentPulse
 
-> 在 macOS 上盯着本机五个 Agent：谁在跑、谁在等你确认、谁刚刚跑完。
+> 在 macOS 和 Windows 11 上盯着本机五个 Agent：谁在跑、谁在等你确认、谁刚刚跑完。
 >
-> *Watch five local agents on macOS: which one is running, which one is waiting for you, and which one just finished.*
+> *Watch five local agents on macOS and Windows 11: which one is running, which one is waiting for you, and which one just finished.*
 >
 > 桌面右下角一只小机器人负责提醒。不弹编辑器提示，也不发系统通知。
 >
@@ -12,7 +12,9 @@
 
 把仓库链接发给对方即可：[github.com/mingmingde5106/agent-pulse](https://github.com/mingmingde5106/agent-pulse)。
 
-对方在 macOS 上克隆后执行仓库里的安装脚本。脚本可以先打开读一遍，它只做这台机器上的编译和安装，不上传任何东西：
+对方克隆后执行仓库里对应系统的安装脚本。脚本可以先打开读一遍，它只做这台机器上的编译和安装，不上传任何东西。商店搜索里目前找不到这只扩展。
+
+### macOS
 
 ```bash
 git clone https://github.com/mingmingde5106/agent-pulse.git
@@ -20,7 +22,25 @@ cd agent-pulse
 ./scripts/install-macos.sh
 ```
 
-需要 Node.js 20 及以上、Xcode 命令行工具，以及 Cursor 或 VS Code。脚本会安装依赖、编译、在这台 Mac 上签名透明窗口、打成 VSIX 并装进编辑器，然后打开一个普通编辑器窗口。这个窗口要留着。Agents 对话窗口里不会出现机器人。商店搜索里目前找不到这只扩展。
+需要 Node.js 20 及以上、Xcode 命令行工具，以及 Cursor 或 VS Code。脚本会安装依赖、编译、在这台 Mac 上签名透明窗口、打成 VSIX 并装进编辑器，然后打开一个普通编辑器窗口。这个窗口要留着。Agents 对话窗口里不会出现机器人。
+
+### Windows 11
+
+需要 Node.js 20 及以上，以及 Cursor 或 VS Code。不需要 C 编译器、.NET SDK 或管理员权限。WebView2 Runtime 和 .NET Framework 4.8 是 Windows 11 自带的。
+
+1. 取得源码。有 Git 时执行 `git clone https://github.com/mingmingde5106/agent-pulse.git`。没有 Git 时，在仓库页面下载 ZIP 并解压。
+2. 在仓库目录里打开 Windows PowerShell。
+3. 执行安装脚本：
+
+	```powershell
+	powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1
+	```
+
+4. 留着脚本打开的普通编辑器窗口，机器人会出现在主屏幕右下角。窗口已经开着时，在那个普通窗口里执行 **Developer: Reload Window**。
+
+脚本会安装依赖、编译、跑 `check-skins` 和 `check-host` 两项检查。然后它从 nuget.org 取 WebView2 SDK 1.0.4402.50，从 sqlite.org 取 sqlite3 3.55.0。每个下载都要对上脚本里写死的 SHA-256，对不上就停下。透明窗口由 Windows 自带的 `csc.exe` 编译成 `bin\win32\pet-overlay.exe`，最后打成 VSIX 装进编辑器。再跑一次会覆盖安装。机器人运行的是复制到扩展数据目录里的那一份，所以它开着时也能重装。加 `-NoLaunch` 不打开窗口。
+
+Windows 版还没有在 Windows 上实际运行过。桌面机器人的透明背景和点击穿透都还没有人在 Windows 上点过。第一台 Windows 11 要按 [上线前检查](agent.md#windows-11) 走一遍。
 
 这条只安装带桌面机器人的编辑器扩展。Codex、WorkBuddy、DeepSeek Harness 仍是另外三种包，见 [快速开始](#快速开始)。
 
@@ -32,7 +52,7 @@ cd agent-pulse
 
 ## 这是什么
 
-AgentPulse 看的是这台 Mac 上已经装好的客户端，不是再做一个聊天窗口。
+AgentPulse 看的是这台电脑上已经装好的客户端，不是再做一个聊天窗口。
 
 它认五个：Cursor、Codex、WorkBuddy、豆包、DeepSeek Harness。每张卡片给出状态、CPU、内存、已运行时长、最近活跃时间和任务摘要，卡片下面列出最近对话。
 
@@ -53,9 +73,9 @@ AgentPulse 看的是这台 Mac 上已经装好的客户端，不是再做一个�
 
 ## 快速开始
 
-需要 macOS。Cursor 或 VS Code `^1.85.0`。编译用 Node.js 20 及以上。
+需要 macOS 或 Windows 11。Cursor 或 VS Code `^1.85.0`。编译用 Node.js 20 及以上。
 
-非 macOS 上扩展仍能打开，进程列表为空，状态栏会说明只支持 macOS。
+其它系统上扩展仍能打开，进程列表为空，状态栏会说明只支持 macOS 和 Windows。
 
 四种装法互不替代。不要把 Cursor 的 `.vsix` 原样丢进 Codex、WorkBuddy 或 DeepSeek Harness。
 
@@ -130,7 +150,7 @@ node scripts/snapshot.js --text
 - 「打开同屏」进入此刻 / 一览，只盖住机器人所在的那块屏幕。同屏窗口按住标题栏可以拖开。打开和关上时，屏幕左上角不闪旧画面。点一下机器人也不会闪。
 - 右键可以换皮肤、暂停或退出。暂停后它缩进 Cursor 状态栏，命令 **AgentPulse: 恢复桌面机器人** 把它叫回来。退出也从状态栏重新打开。
 - 拖动跟手，松手后停在原地，不贴屏幕边缘。位置会记住。点一下不会把窗口铺满屏幕。
-- 点一条 Codex 对话会在终端里恢复那一条。Cursor、WorkBuddy、豆包和 DeepSeek Harness 只打开应用，按钮写「打开某应用」。
+- 点一条 Codex 对话会在终端里恢复那一条。Windows 上用 Windows Terminal，没有它时用 cmd 窗口。Cursor、WorkBuddy、豆包和 DeepSeek Harness 只打开应用，按钮写「打开某应用」。
 - 连续操作满一个小时，它会提醒起来走一走、看看远处或活动肩膀。大约每半小时，没事的时候再说一句，有时是一句冷笑话。计时看的是键盘和鼠标有没有停，停大约 8 分钟这一轮重新算。
 - 提醒设置里可以分别关掉「连续坐满一小时」和「偶尔说一句」。静音后进入勿扰：不再冒气泡，角标也先不亮。监控本身继续。
 
@@ -144,8 +164,8 @@ node scripts/snapshot.js --text
 
 每张卡片显示状态、CPU、内存、已运行时长、最近活跃时间和任务摘要。五张卡片下面都列出最近对话，每条有标题、状态和最近活跃时间。
 
-- **唤起窗口**：Cursor / WorkBuddy / 豆包执行 `open -a`。Codex 先聚焦 Cursor 集成终端，失败时再打开 Terminal。
-- **打开目录**：在访达中打开该 Agent 的本地数据目录。目录还不存在时会提示路径。
+- **唤起窗口**：macOS 上，Cursor、WorkBuddy 和豆包执行 `open -a`。Windows 上，AgentPulse 重新启动这个应用正在运行的那个程序，单实例应用会把已有窗口提到前面。应用没在运行时，Windows 只提示，不替你启动。Codex 先聚焦 Cursor 集成终端，macOS 上失败时再打开 Terminal。
+- **打开目录**：在访达或资源管理器中打开该 Agent 的本地数据目录。目录还不存在时会提示路径。
 - **立即刷新**：不等轮询间隔，马上采集一次。
 
 等待确认的卡片排到最前。
@@ -181,6 +201,8 @@ node scripts/snapshot.js --text
 | `agentPulse.cpuActiveThreshold` | `12` | 判定为思考/执行中的 CPU 阈值（%） |
 | `agentPulse.customProcessKeywords` | 见下方 | 五个客户端的进程匹配关键字，忽略大小写 |
 
+CPU 按 `ps` 的算法算：占满一个核是 100%，可以超过 100。Windows 任务管理器会再除以核数，所以 8 核机器上任务管理器显示的 10%，在这里是 80%。
+
 默认关键字：
 
 ```json
@@ -193,17 +215,19 @@ node scripts/snapshot.js --text
 }
 ```
 
-某个工具一直显示未启动时，打开「活动监视器」，看实际进程名，把对应关键字改成那个名字。Cursor 会匹配 `Cursor.app`，并排除 `/System/` 与 `CursorUIViewService`。豆包额外匹配进程名中的「豆包」。DeepSeek Harness 匹配 `DeepSeek Harness.app`，不会把路径里只是带有 `deepseek_harness` 的 Cursor agent worker 算进去。
+某个工具一直显示未启动时，看实际进程名，把对应关键字改成那个名字。macOS 上看「活动监视器」，Windows 上看任务管理器的「详细信息」页。Cursor 会匹配 `Cursor.app` 或 `Cursor.exe`，并排除 `/System/`、`CursorUIViewService` 和 `C:\Windows\System32` 里的程序。豆包额外匹配进程名中的「豆包」。DeepSeek Harness 匹配 `DeepSeek Harness.app` 或 `DeepSeek Harness.exe`，不会把路径里只是带有 `deepseek_harness` 的 Cursor agent worker 算进去。
 
 数据目录：
 
-| 客户端 | 目录 |
-| :--- | :--- |
-| Cursor | `~/Library/Application Support/Cursor/User/workspaceStorage` |
-| Codex | `~/.codex` |
-| WorkBuddy | `~/Library/Application Support/Workbuddy` |
-| 豆包 | `~/Library/Application Support/Doubao` |
-| DeepSeek Harness | `~/.dsh` |
+| 客户端 | macOS | Windows |
+| :--- | :--- | :--- |
+| Cursor | `~/Library/Application Support/Cursor/User/workspaceStorage` | `%APPDATA%\Cursor\User\workspaceStorage` |
+| Codex | `~/.codex` | `%USERPROFILE%\.codex` |
+| WorkBuddy | `~/Library/Application Support/Workbuddy` | `%APPDATA%\Workbuddy` |
+| 豆包 | `~/Library/Application Support/Doubao` | `%APPDATA%\Doubao` |
+| DeepSeek Harness | `~/.dsh` | `%USERPROFILE%\.dsh` |
+
+WorkBuddy 和豆包的 Windows 目录，以及 `DeepSeek Harness.exe` 这个进程名，是照 macOS 版推出来的，还没在 Windows 上核对过。
 
 目录不存在时，看板退回到进程 CPU、内存和运行时长，不会中断监控。
 
@@ -216,7 +240,13 @@ node scripts/snapshot.js --text
 - **豆包没有逐条时间。** 本地索引不带每条对话的时间，最近活跃显示为无记录，顺序与豆包侧边栏一致。豆包侧「刚生成完就变成未读」也还没有单独信号，采集不会为了这件事去猜。
 - **只有 Codex 能回到那一条对话。** Cursor、WorkBuddy、豆包和 DeepSeek Harness 只打开应用。
 - **机器人只出现在普通编辑器窗口。** Agents 窗口重载不会让它出现。关掉最后一个普通窗口，大约 12 秒后它退出。
-- **透明窗口的二进制不在仓库里。** `bin/pet-overlay` 要在使用它的那台 Mac 上编译并 ad-hoc 签名。[安装脚本](#安装桌面机器人)会做这件事。命令也可以自己在 [开发](#开发)里执行。
+- **透明窗口的二进制不在仓库里。** macOS 的 `bin/pet-overlay` 要在使用它的那台 Mac 上编译并 ad-hoc 签名。Windows 的 `bin\win32\` 要在 Windows 上编译。[安装脚本](#安装桌面机器人)会做这件事。命令也可以自己在 [开发](#开发)里执行。
+- **VSIX 只带打包那台系统的透明窗口。** 在 Mac 上打的 VSIX 装到 Windows 上，有看板和卡片，没有机器人。反过来也一样。
+- **Windows 版还没在 Windows 上运行过。** 透明背景和点击穿透都没有实际点过。CI 只在 Windows Server 上编译透明窗口、跑采集检查。
+- **Windows 上机器人只待在启动时的那个虚拟桌面。** Windows 没有公开接口把窗口钉到所有虚拟桌面。
+- **Windows 上几块屏幕缩放不同时，机器人一律按主屏的缩放画。** 主屏 150%、副屏 100% 时，副屏上的机器人会大一半。
+- **Windows 上只能唤起已经在运行的应用。** 应用没在运行时，看板只提示。
+- **WSL 里的 Codex 看不到。** 它的进程和 `~/.codex` 都在 Linux 虚拟机里。
 
 ## 它读什么、不读什么
 
@@ -242,21 +272,30 @@ clang -fobjc-arc -framework Cocoa -framework WebKit -o bin/pet-overlay native/ma
 codesign -s - --force bin/pet-overlay
 ```
 
+在 Windows 上改了 `native/windows/PetOverlay.cs` 之后，用安装脚本只编译、不安装：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1 -BuildOnly
+```
+
+`PetOverlay.cs` 只能用 C# 5 的写法，因为 Windows 自带的 `csc.exe` 只认到 C# 5。`node scripts/check-host.js` 检查两套系统的路径、进程解析和启动命令。在 Windows 上，它还会启动常驻的 PowerShell 实际采样一次。
+
 功能改动的入口：
 
 | 反馈类型 | 先看 |
 | :--- | :--- |
 | 状态判错、误报待确认或完成 | `src/probes/aggregator.ts`、`src/probes/fileProbe.ts` |
-| 某个 App 未识别或误匹配进程 | `src/probes/processProbe.ts` |
+| 某个 App 未识别或误匹配进程 | `src/probes/processProbe.ts`。Windows 采样还要看 `src/probes/winProcess.ts`、`src/winShell.ts` |
+| 某个系统上的数据目录、透明窗口位置、唤起命令 | `src/host.ts` |
 | 看板样式、文案、按钮、独立窗口 | `src/webview/dashboardHtml.ts`、`src/webview/sidebarProvider.ts` |
 | 对话列表缺了、标题错了、状态不对 | `src/probes/dialogProbe.ts`、`src/probes/aggregator.ts` |
 | 通知、状态栏、唤起窗口、打开目录、暂停和恢复机器人 | `src/extension.ts` |
 | 已读、提醒设置、暂停和退出 | `src/companion/petHost.ts` |
-| 桌面机器人、气泡、小看板、同屏、右键菜单、皮肤、活动提醒 | `media/companion.html`、`media/skins.js`、`src/companion/petHost.ts`、`src/companion/skinIds.ts`、`native/macos/PetOverlay.m` |
+| 桌面机器人、气泡、小看板、同屏、右键菜单、皮肤、活动提醒 | `media/companion.html`、`media/skins.js`、`src/companion/petHost.ts`、`src/companion/skinIds.ts`、`native/macos/PetOverlay.m`、`native/windows/PetOverlay.cs` |
 | 轮询间隔、CPU 阈值、进程关键字 | `package.json` 的 `contributes.configuration` |
 | 四个市场各交什么 | [DISTRIBUTION.md](DISTRIBUTION.md) |
 
-仓库里不放 `bin/pet-overlay`、`node_modules/`、`out/`、`*.vsix`、`.env` 和令牌。透明窗口的二进制在本机编译，命令见上面。
+仓库里不放 `bin/`、`.cache/`、`node_modules/`、`out/`、`*.vsix`、`.env` 和令牌。透明窗口的二进制在本机编译，命令见上面。
 
 继续开发时的约定在 [AGENTS.md](AGENTS.md)。换一台 Mac、恢复皮肤和已读、以及哪些本地文件不要搬走，见 [HANDOFF.md](HANDOFF.md)。
 

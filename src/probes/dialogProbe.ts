@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import { createRequire } from 'module';
 import * as os from 'os';
 import * as path from 'path';
+import { HOST, appDataDir, sqliteBinary } from '../host';
 import { AgentId, DialogInsight, truncateText } from '../types';
 import { describeCodexRollout, notedCodexRollout } from './fileProbe';
 import { inGb2312 } from './gb2312';
@@ -285,15 +286,7 @@ function harnessInsight(row: RawDialog, now: number): DialogInsight {
 }
 
 async function loadDoubao(now: number): Promise<DialogInsight[]> {
-  const dir = path.join(
-    os.homedir(),
-    'Library',
-    'Application Support',
-    'Doubao',
-    'Default',
-    'IndexedDB',
-    'chrome_doubao-chat_0.indexeddb.leveldb'
-  );
+  const dir = path.join(appDataDir(HOST, 'Doubao'), 'Default', 'IndexedDB', 'chrome_doubao-chat_0.indexeddb.leveldb');
   try {
     const file = await newestDoubaoLog(dir);
     if (file) {
@@ -486,15 +479,7 @@ function rememberHot(key: string, fresh: boolean, now: number): boolean {
 }
 
 async function readCursorRows(): Promise<RawDialog[]> {
-  const db = path.join(
-    os.homedir(),
-    'Library',
-    'Application Support',
-    'Cursor',
-    'User',
-    'globalStorage',
-    'conversation-search.db'
-  );
+  const db = path.join(appDataDir(HOST, 'Cursor'), 'User', 'globalStorage', 'conversation-search.db');
   const sql = [
     'SELECT id,',
     "replace(replace(replace(title, char(10), ' '), char(13), ' '), char(31), ' '),",
@@ -916,7 +901,9 @@ function safeRollout(file: string): string {
   }
   const root = path.join(os.homedir(), '.codex');
   const resolved = path.resolve(file);
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+  // Windows 盘符和目录不分大小写，Codex 记下的 c:\Users 和 homedir 的 C:\Users 是同一处。
+  const fold = (value: string): string => (HOST.os === 'win32' ? value.toLowerCase() : value);
+  if (fold(resolved) !== fold(root) && !fold(resolved).startsWith(fold(root + path.sep))) {
     return '';
   }
   return resolved.endsWith('.jsonl') ? resolved : '';
@@ -943,9 +930,10 @@ function sqlite(db: string, sql: string): Promise<string> {
     // 内置模块打不开时，改用系统 sqlite3。
   }
   return new Promise((resolve, reject) => {
-    execFile('/usr/bin/sqlite3', ['-readonly', '-separator', '\u001f', db, sql], {
+    execFile(sqliteBinary(HOST, path.join(__dirname, '..', '..')), ['-readonly', '-separator', '\u001f', db, sql], {
       timeout: 3000,
       maxBuffer: 1024 * 1024,
+      windowsHide: true,
     }, (error, stdout) => {
       if (error) {
         reject(error);

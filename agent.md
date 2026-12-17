@@ -17,4 +17,17 @@
 
 检查时按真实点击走完这些路径，不要只看代码。页面被裁切、按钮点了没变化、文字挤换行，都算没通过。
 
+## Windows 11
+
+这一节还没有人在 Windows 上走过。改了 `native/windows/PetOverlay.cs`、`src/host.ts`、`src/winShell.ts` 或 `src/probes/winProcess.ts` 之后，在一台 Windows 11 上用 `scripts/install-windows.ps1` 装好，把上面的功能再走一遍。下面几条只在 Windows 上看：
+
+- 机器人背后没有方块，透明的地方能看到桌面。
+- 点机器人旁边空着的地方，点击落到后面的窗口上。点机器人本身能打开看板。
+- 看板开着时点别的应用，看板会关上。
+- 两块屏幕缩放不同时，机器人能拖到副屏，松手后停在原地。副屏上按主屏的缩放画，大小不同是已知边界，画面糊或者跳回原处算没通过。
+- 关掉最后一个普通 Cursor 窗口，大约 15 秒内机器人消失。右键退出后，状态栏能把它重新打开。
+- 机器人开着时再跑一次安装脚本，能装完，不报文件被占用。
+- 看板里的「唤起窗口」能把正在运行的 Cursor、WorkBuddy 或豆包提到前面。点一条 Codex 对话，会在 Windows Terminal 里执行 `codex resume`。
+- 任务管理器里属于 AgentPulse 的 `powershell.exe` 只有一个，开着十分钟后还是一个。
+
 继续开发时的约定在 [AGENTS.md](AGENTS.md)。换一台 Mac 见 [HANDOFF.md](HANDOFF.md)。

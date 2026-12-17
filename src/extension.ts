@@ -1,19 +1,30 @@
-import { execFile } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import { promises as fs, watch, type FSWatcher } from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import {
+  HOST,
+  LaunchSpec,
+  appDataDir,
+  appLaunches,
+  codexResumeLaunches,
+  isCodexDialogId,
+  launchEnv,
+} from './host';
 import { aggregate, createMemory } from './probes/aggregator';
 import { probeFiles } from './probes/fileProbe';
 import { probeDialogs } from './probes/dialogProbe';
 import { probeProcesses } from './probes/processProbe';
+import { parseWinImage } from './probes/winProcess';
 import {
   AgentId,
   AgentMemory,
   AgentSnapshot,
   DashboardPayload,
+  ProcessAggregate,
   StatusTransition,
 } from './types';
+import { sharedWinShell } from './winShell';
 import { SidebarProvider } from './webview/sidebarProvider';
 import { PetHost } from './companion/petHost';
 
@@ -30,6 +41,7 @@ let statusBar: vscode.StatusBarItem | undefined;
 let petBar: vscode.StatusBarItem | undefined;
 let memory: Record<AgentId, AgentMemory> = createMemory();
 let lastPayload: DashboardPayload | undefined;
+let lastProcesses: Record<AgentId, ProcessAggregate> | undefined;
 let isMuted = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let polling = false;
@@ -143,6 +155,7 @@ async function probeOnce(): Promise<void> {
   const config = vscode.workspace.getConfiguration('agentPulse');
   const now = Date.now();
   const processes = await probeProcesses(readKeywords(config));
+  lastProcesses = processes;
   const cpuActiveThreshold = readNumber(config, 'cpuActiveThreshold', 12);
   const files = await probeFiles(processes, cpuActiveThreshold, now);
   const dialogs = await probeDialogs(now);
@@ -203,7 +216,7 @@ function publish(payload: DashboardPayload): void {
     'AgentPulse 本地监控',
     `运行 ${summary.running} · 待确认 ${summary.waiting} · 空闲 ${summary.idle} · 未启动 ${summary.offline}`,
     `CPU ${summary.totalCpu.toFixed(1)}% · 内存 ${summary.totalMemoryMB} MB`,
-    process.platform === 'darwin' ? '点击在独立窗口打开监控看板' : '进程探针仅支持 macOS',
+    HOST.os === 'other' ? '进程探针仅支持 macOS 和 Windows' : '点击在独立窗口打开监控看板',
   ].join('\n');
   statusBar.backgroundColor = summary.waiting > 0
     ? new vscode.ThemeColor('statusBarItem.warningBackground')
@@ -354,12 +367,6 @@ function delay(ms: number): Promise<void> {
   });
 }
 
-function notifyMac(message: string): void {
-  const escaped = message.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ');
-  const script = `display notification "${escaped}" with title "AgentPulse 监控提醒" sound name "Glass"`;
-  execFile('osascript', ['-e', script], { timeout: 4000 }, () => undefined);
-}
-
 async function clearMute(context: vscode.ExtensionContext): Promise<void> {
   if (!isMuted) {
     if (lastPayload) {
@@ -393,26 +400,61 @@ async function focusApp(agentId: AgentId, dialogId?: string): Promise<void> {
     return;
   }
   if (agentId === 'codex') {
-    if (dialogId && await resumeCodex(dialogId)) {
+    if (dialogId && isCodexDialogId(dialogId) && await launchFirst(codexResumeLaunches(HOST, dialogId))) {
       return;
     }
     try {
       await vscode.commands.executeCommand('workbench.action.terminal.focus');
       return;
     } catch {
-      const opened = await openMacApp('Terminal');
-      if (!opened) {
+      if (!await launchFirst(appLaunches(HOST, ['Terminal'], null))) {
         void vscode.window.showWarningMessage('无法唤起终端，请手动打开 Codex 所在的终端窗口。');
       }
       return;
     }
   }
-  for (const name of appCandidates(agent)) {
-    if (await openMacApp(name)) {
-      return;
-    }
+  const image = HOST.os === 'win32' ? await runningImage(agentId) : null;
+  if (await launchFirst(appLaunches(HOST, appCandidates(agent), image))) {
+    return;
   }
   void vscode.window.showWarningMessage(`无法唤起 ${agent.displayName}，请确认应用已经安装。`);
+}
+
+async function runningImage(agentId: AgentId): Promise<string | null> {
+  const pids = lastProcesses?.[agentId].pids ?? [];
+  if (pids.length === 0) {
+    return null;
+  }
+  return parseWinImage(await sharedWinShell().request({ kind: 'image', pids }, 4000));
+}
+
+async function launchFirst(specs: LaunchSpec[]): Promise<boolean> {
+  for (const spec of specs) {
+    if (await runLaunch(spec)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function runLaunch(spec: LaunchSpec): Promise<boolean> {
+  const env = launchEnv(HOST, process.env);
+  if (spec.wait) {
+    return new Promise((resolve) => {
+      execFile(spec.file, spec.args, { timeout: 8000, env, windowsHide: true }, (error) => {
+        resolve(!error);
+      });
+    });
+  }
+  // 图形程序不加 windowsHide：Windows 会把它当成新程序第一个窗口的显示方式。
+  return new Promise((resolve) => {
+    const child = spawn(spec.file, spec.args, { detached: true, stdio: 'ignore', env });
+    child.once('error', () => resolve(false));
+    child.once('spawn', () => {
+      child.unref();
+      resolve(true);
+    });
+  });
 }
 
 async function openDir(agentId: AgentId): Promise<void> {
@@ -448,14 +490,6 @@ function appCandidates(agent: AgentSnapshot): string[] {
   return [...new Set(names.filter((name) => name.trim().length > 0))];
 }
 
-function openMacApp(appName: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile('open', ['-a', appName], { timeout: 5000 }, (error) => {
-      resolve(!error);
-    });
-  });
-}
-
 function schedule(): void {
   if (disposed) {
     return;
@@ -479,11 +513,11 @@ function nextDelay(): number {
 }
 
 function watchIndexes(): void {
-  const home = os.homedir();
+  const home = HOST.home;
   const targets = [
     path.join(home, '.codex', 'session_index.jsonl'),
     path.join(home, '.workbuddy', 'workbuddy.db'),
-    path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage', 'conversation-search.db'),
+    path.join(appDataDir(HOST, 'Cursor'), 'User', 'globalStorage', 'conversation-search.db'),
     path.join(home, '.dsh', 'storages', 'session_projcache', 'sessions'),
   ];
   for (const target of targets) {
@@ -505,18 +539,6 @@ function wakeSoon(): void {
     wakeTimer = undefined;
     void pollNow();
   }, 800);
-}
-
-async function resumeCodex(dialogId: string): Promise<boolean> {
-  if (!/^[A-Za-z0-9-]{16,80}$/.test(dialogId)) {
-    return false;
-  }
-  const script = `tell application "Terminal" to do script "codex resume ${dialogId}"`;
-  return new Promise((resolve) => {
-    execFile('osascript', ['-e', script], { timeout: 8000 }, (error) => {
-      resolve(!error);
-    });
-  });
 }
 
 function readInterval(): number {

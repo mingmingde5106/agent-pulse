@@ -4,7 +4,10 @@ import { promises as fs } from 'fs';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { Socket, connect as connectNet } from 'net';
 import * as path from 'path';
+import { HOST, Host, overlayBinary } from '../host';
+import { parseWinIdle } from '../probes/winProcess';
 import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
+import { sharedWinShell } from '../winShell';
 import { DEFAULT_SKIN, PetSkin, resolveSkin } from './skinIds';
 
 const HEARTBEAT_STALE_MS = 12000;
@@ -91,7 +94,7 @@ interface PetHandlers {
 export class PetHost {
   private readonly token = randomBytes(18).toString('hex');
   private readonly directory: string;
-  private readonly binary: string;
+  private readonly binary: string | null;
   private readonly page: string;
   private server: Server | undefined;
   private port = 0;
@@ -124,7 +127,7 @@ export class PetHost {
     private readonly handlers: PetHandlers,
   ) {
     this.directory = path.join(storageDir, 'pet');
-    this.binary = path.join(extensionPath, 'bin', 'pet-overlay');
+    this.binary = overlayBinary(HOST, extensionPath);
     this.page = path.join(extensionPath, 'media', 'companion.html');
   }
 
@@ -308,7 +311,7 @@ export class PetHost {
   }
 
   private async ensureHelper(): Promise<void> {
-    if (!this.owner || this.presence === 'stopped' || await helperAlive(this.directory)) {
+    if (!this.binary || !this.owner || this.presence === 'stopped' || await helperAlive(this.directory)) {
       return;
     }
     const now = Date.now();
@@ -325,10 +328,21 @@ export class PetHost {
       }
       return;
     }
-    await clearQuarantine(this.binary);
     this.launches.push(now);
+    let program = this.binary;
+    if (HOST.os === 'darwin') {
+      await clearQuarantine(this.binary);
+    }
+    if (HOST.os === 'win32') {
+      try {
+        program = await stageOverlay(this.binary, this.directory);
+      } catch (error) {
+        console.error('[AgentPulse] 桌面小伙伴程序复制失败', error);
+        return;
+      }
+    }
     const log = await fs.open(path.join(this.directory, 'overlay.log'), 'a');
-    const child = spawn(this.binary, ['--dir', this.directory], {
+    const child = spawn(program, ['--dir', this.directory], {
       detached: true,
       stdio: ['ignore', log.fd, log.fd],
     });
@@ -514,7 +528,7 @@ export class PetHost {
     }
     this.sampling = true;
     try {
-      const idle = await hidIdleMs();
+      const idle = await idleMs(HOST);
       if (idle < 0) {
         return;
       }
@@ -749,7 +763,19 @@ function clampHour(value: number): number {
   return Math.max(0, Math.min(24, Math.floor(value)));
 }
 
-function hidIdleMs(): Promise<number> {
+/** 距上一次键盘或鼠标操作的毫秒数，读不到时是 -1。 */
+function idleMs(host: Host): Promise<number> {
+  switch (host.os) {
+    case 'darwin':
+      return ioregIdleMs();
+    case 'win32':
+      return sharedWinShell().request({ kind: 'idle' }, 10000).then(parseWinIdle);
+    case 'other':
+      return Promise.resolve(-1);
+  }
+}
+
+function ioregIdleMs(): Promise<number> {
   return new Promise((resolve) => {
     execFile('ioreg', ['-c', 'IOHIDSystem'], { timeout: 4000, maxBuffer: 1024 * 1024 }, (error, stdout) => {
       if (error) {
@@ -814,6 +840,47 @@ function helperAlive(directory: string): Promise<boolean> {
       return (error as NodeJS.ErrnoException).code === 'EPERM';
     }
   }).catch(() => false);
+}
+
+/**
+ * Windows 锁住正在运行的 exe 和 DLL。复制到 <pet>/overlay/<大小>-<修改时间>/ 再启动，
+ * 重装扩展时就不会碰到被锁的文件。先写临时目录再改名，半途崩溃留下的临时目录下次不认。
+ */
+export async function stageOverlay(binary: string, petDir: string): Promise<string> {
+  const stat = await fs.stat(binary);
+  const key = `${stat.size}-${Math.floor(stat.mtimeMs)}`;
+  const root = path.join(petDir, 'overlay');
+  const target = path.join(root, key);
+  const staged = path.join(target, path.basename(binary));
+  if (!await exists(staged)) {
+    const temp = `${target}.tmp-${process.pid}`;
+    await fs.rm(temp, { recursive: true, force: true });
+    await fs.mkdir(temp, { recursive: true });
+    const source = path.dirname(binary);
+    for (const name of await fs.readdir(source)) {
+      if (name === path.basename(binary) || name.toLowerCase().endsWith('.dll')) {
+        await fs.copyFile(path.join(source, name), path.join(temp, name));
+      }
+    }
+    try {
+      await fs.rename(temp, target);
+    } catch (error) {
+      await fs.rm(temp, { recursive: true, force: true });
+      if (!await exists(staged)) {
+        throw error;
+      }
+    }
+  }
+  for (const name of await fs.readdir(root)) {
+    if (name !== key && !name.startsWith(`${key}.tmp-`)) {
+      await fs.rm(path.join(root, name), { recursive: true, force: true }).catch(() => undefined);
+    }
+  }
+  return staged;
+}
+
+function exists(file: string): Promise<boolean> {
+  return fs.access(file).then(() => true, () => false);
 }
 
 function clearQuarantine(file: string): Promise<void> {

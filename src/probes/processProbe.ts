@@ -1,9 +1,14 @@
 import { execFile } from 'child_process';
+import { HOST } from '../host';
 import {
   AGENT_IDS,
   AgentId,
   ProcessAggregate,
 } from '../types';
+import { sharedWinShell } from '../winShell';
+import { WinSample, parseWinSample, toParsedProcesses } from './winProcess';
+
+const WIN_SAMPLE_TIMEOUT_MS = 8000;
 
 export interface ParsedProcess {
   pid: number;
@@ -108,11 +113,17 @@ export function formatElapsed(etime: string): ElapsedTime {
 
 export function classifyCommand(command: string, keywords: Partial<Record<AgentId, string>>): AgentId | null {
   const resolved = resolveKeywords(keywords);
-  const lower = command.toLowerCase();
-  if (lower.includes('/system/') || lower.includes('com.apple.') || lower.includes('cursoruiviewservice')) {
+  const lower = command.toLowerCase().replace(/\\/g, '/');
+  if (
+    lower.includes('/system/')
+    || lower.includes('com.apple.')
+    || lower.includes('cursoruiviewservice')
+    || lower.includes('/windows/system32/')
+    || lower.includes('/windows/syswow64/')
+  ) {
     return null;
   }
-  if (lower.includes('/cursor.app/') || lower.includes('cursor.app/contents')) {
+  if (lower.includes('/cursor.app/') || lower.includes('cursor.app/contents') || lower.includes('/cursor.exe')) {
     return 'cursor';
   }
   if (isHarnessApp(lower)) {
@@ -140,14 +151,11 @@ export async function probeProcesses(
   keywords: Partial<Record<AgentId, string>>
 ): Promise<Record<AgentId, ProcessAggregate>> {
   const result = blankProcesses();
-  if (process.platform !== 'darwin') {
+  const sample = await sampleHost();
+  if (!sample) {
     return result;
   }
-  const stdout = await runCommand('ps', ['-axo', 'pid,pcpu,rss,etime,comm,args'], 5000);
-  if (!stdout.trim()) {
-    throw new Error('ps 未返回进程列表');
-  }
-  for (const parsed of parsePsOutput(stdout)) {
+  for (const parsed of sample.rows) {
     const agentId = classifyCommand(parsed.command, keywords);
     if (!agentId) {
       continue;
@@ -162,10 +170,63 @@ export async function probeProcesses(
       if (result[id].pidCount === 0) {
         return;
       }
-      result[id].hasActiveNetwork = await detectNetwork(result[id].pids);
+      result[id].hasActiveNetwork = await sample.established443(result[id].pids);
     })
   );
   return result;
+}
+
+interface HostSample {
+  rows: ParsedProcess[];
+  established443(pids: readonly number[]): Promise<boolean>;
+}
+
+function sampleHost(): Promise<HostSample | null> {
+  switch (HOST.os) {
+    case 'darwin':
+      return sampleMac();
+    case 'win32':
+      return sampleWindows();
+    case 'other':
+      return Promise.resolve(null);
+  }
+}
+
+async function sampleMac(): Promise<HostSample> {
+  const stdout = await runCommand('ps', ['-axo', 'pid,pcpu,rss,etime,comm,args'], 5000);
+  if (!stdout.trim()) {
+    throw new Error('ps 未返回进程列表');
+  }
+  return { rows: parsePsOutput(stdout), established443: detectNetwork };
+}
+
+let lastWinSample: WinSample | undefined;
+
+async function sampleWindows(): Promise<HostSample> {
+  const shell = sharedWinShell();
+  let previous = lastWinSample;
+  let current = parseWinSample(await shell.request({ kind: 'sample' }, WIN_SAMPLE_TIMEOUT_MS));
+  if (current && !previous) {
+    // 第一次没有上一轮可减，隔半秒再采一次，CPU 才是这一刻的占用。
+    await delay(500);
+    previous = current;
+    current = parseWinSample(await shell.request({ kind: 'sample' }, WIN_SAMPLE_TIMEOUT_MS));
+  }
+  if (!current) {
+    throw new Error('PowerShell 未返回进程列表');
+  }
+  lastWinSample = current;
+  const established = current.established443;
+  return {
+    rows: toParsedProcesses(current, previous).filter((row) => row.pid !== shell.pid),
+    established443: async (pids) => pids.some((pid) => established.has(pid)),
+  };
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function blankProcesses(): Record<AgentId, ProcessAggregate> {
@@ -189,7 +250,9 @@ function resolveKeywords(keywords: Partial<Record<AgentId, string>>): Record<Age
 }
 
 function isHarnessApp(lower: string): boolean {
-  return lower.includes('/deepseek harness.app/') || lower.includes('deepseek harness.app/contents');
+  return lower.includes('/deepseek harness.app/')
+    || lower.includes('deepseek harness.app/contents')
+    || lower.includes('/deepseek harness.exe');
 }
 
 function isHarnessKeyword(lower: string, keyword: string): boolean {
@@ -250,7 +313,7 @@ function finalize(bucket: ProcessAggregate): void {
   }
 }
 
-async function detectNetwork(pids: number[]): Promise<boolean> {
+async function detectNetwork(pids: readonly number[]): Promise<boolean> {
   if (pids.length === 0) {
     return false;
   }
