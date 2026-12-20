@@ -36,6 +36,10 @@ export function appDataDir(host: Host, name: AppDataName): string {
   return hostPath(host).join(host.appData, name);
 }
 
+export function desktopDataDir(host: Host): string {
+  return hostPath(host).join(host.appData, 'AgentPulse');
+}
+
 /** 这个系统没有透明窗口时是 null。 */
 export function overlayBinary(host: Host, extensionPath: string): string | null {
   switch (host.os) {
@@ -103,6 +107,16 @@ export function codexResumeLaunches(host: Host, dialogId: CodexDialogId): Launch
     case 'other':
       return [];
   }
+}
+
+export function terminalLaunches(host: Host): LaunchSpec[] {
+  if (host.os === 'win32') {
+    return [
+      { file: 'wt.exe', args: [], wait: false },
+      { file: 'cmd.exe', args: ['/c', 'start', 'cmd.exe'], wait: true },
+    ];
+  }
+  return appLaunches(host, ['Terminal'], null);
 }
 
 /** 扩展进程带着 ELECTRON_RUN_AS_NODE=1。它启动的 Electron 应用继承这个变量后，会当成纯 Node 运行。 */

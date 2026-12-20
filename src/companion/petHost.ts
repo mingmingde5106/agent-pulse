@@ -1,10 +1,10 @@
-import { execFile, spawn } from 'child_process';
+import { ChildProcess, execFile, spawn } from 'child_process';
 import { randomBytes, timingSafeEqual } from 'crypto';
 import { promises as fs } from 'fs';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { Socket, connect as connectNet } from 'net';
 import * as path from 'path';
-import { HOST, Host, overlayBinary } from '../host';
+import { HOST, Host, desktopDataDir, overlayBinary } from '../host';
 import { parseWinIdle } from '../probes/winProcess';
 import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
 import { sharedWinShell } from '../winShell';
@@ -67,6 +67,7 @@ export interface PetDialog {
 }
 
 export interface PetState {
+  desktop: boolean;
   bot: PetBot;
   dndTimed: boolean;
   dndUntil: number;
@@ -97,6 +98,7 @@ export class PetHost {
   private readonly binary: string | null;
   private readonly page: string;
   private server: Server | undefined;
+  private helper: ChildProcess | undefined;
   private port = 0;
   private owner = false;
   private payload: DashboardPayload | undefined;
@@ -125,6 +127,7 @@ export class PetHost {
     storageDir: string,
     extensionPath: string,
     private readonly handlers: PetHandlers,
+    private readonly mode: 'extension' | 'desktop' = 'extension',
   ) {
     this.directory = path.join(storageDir, 'pet');
     this.binary = overlayBinary(HOST, extensionPath);
@@ -142,6 +145,10 @@ export class PetHost {
       return;
     }
     await this.readLocal();
+    if (this.mode === 'extension' && await desktopActive()) {
+      await this.removeHeartbeat();
+      return;
+    }
     await this.writeHeartbeat();
     await this.ensureServer();
     await this.ensureHelper();
@@ -158,14 +165,16 @@ export class PetHost {
       clearInterval(this.idleTimer);
       this.idleTimer = undefined;
     }
-    const beat = path.join(this.directory, 'heartbeats', String(process.pid));
-    fs.unlink(beat).catch(() => undefined);
+    void this.removeHeartbeat();
     this.server?.close();
     this.server = undefined;
   }
 
   private async boot(): Promise<void> {
     await fs.mkdir(path.join(this.directory, 'heartbeats'), { recursive: true });
+    if (this.mode === 'desktop') {
+      await fs.writeFile(path.join(this.directory, 'presence.json'), JSON.stringify({ mode: 'running' }));
+    }
     await this.readLocal();
     this.booted = true;
     this.handlers.presence(this.presence);
@@ -217,7 +226,19 @@ export class PetHost {
   async resume(): Promise<void> {
     await this.ready;
     await this.setPresence('running');
+    if (this.mode === 'extension' && await desktopActive()) return;
     await this.ensureHelper();
+  }
+
+  async pause(): Promise<void> {
+    await this.ready;
+    await this.setPresence('paused');
+  }
+
+  async quit(): Promise<void> {
+    await this.ready;
+    await this.setPresence('stopped');
+    await this.stopHelper();
   }
 
   private async readLocal(): Promise<void> {
@@ -227,8 +248,10 @@ export class PetHost {
     if (typeof position?.x === 'number' && typeof position.y === 'number') {
       this.position = { x: position.x, y: position.y };
     }
-    const mode = await readJson<{ mode?: unknown }>(path.join(this.directory, 'presence.json'));
-    this.presence = mode?.mode === 'paused' || mode?.mode === 'stopped' ? mode.mode : 'running';
+    if (this.mode === 'extension') {
+      const mode = await readJson<{ mode?: unknown }>(path.join(this.directory, 'presence.json'));
+      this.presence = mode?.mode === 'paused' || mode?.mode === 'stopped' ? mode.mode : 'running';
+    }
     this.reminders = normalizeReminders(await readJson<Partial<ReminderSettings>>(path.join(this.directory, 'reminders.json')));
     if (!this.skinLoaded) {
       const saved = await readJson<{ id?: unknown }>(path.join(this.directory, 'skin.json'));
@@ -255,8 +278,17 @@ export class PetHost {
     await fs.writeFile(file, String(Date.now()));
   }
 
+  private async removeHeartbeat(): Promise<void> {
+    const file = path.join(this.directory, 'heartbeats', String(process.pid));
+    await fs.unlink(file).catch(() => undefined);
+  }
+
   private async ensureServer(): Promise<void> {
     if (this.owner && this.server) {
+      return;
+    }
+    if (this.mode === 'desktop') {
+      await this.listen();
       return;
     }
     const published = await readJson<{ port?: unknown }>(path.join(this.directory, 'pet.json'));
@@ -306,12 +338,17 @@ export class PetHost {
   }
 
   private async publishEndpoint(): Promise<void> {
-    const body = JSON.stringify({ url: `http://127.0.0.1:${this.port}/?t=${this.token}`, port: this.port });
+    const body = JSON.stringify({ url: `http://127.0.0.1:${this.port}/?t=${this.token}`, port: this.port, pid: process.pid });
     await fs.writeFile(path.join(this.directory, 'pet.json'), body);
   }
 
+  private canLaunch(): boolean {
+    return this.owner && !this.disposed && !this.helper && this.presence !== 'stopped';
+  }
+
   private async ensureHelper(): Promise<void> {
-    if (!this.binary || !this.owner || this.presence === 'stopped' || await helperAlive(this.directory)) {
+    if (!this.binary || !this.canLaunch() ||
+        (this.mode === 'extension' && await helperAlive(this.directory))) {
       return;
     }
     const now = Date.now();
@@ -330,7 +367,7 @@ export class PetHost {
     }
     this.launches.push(now);
     let program = this.binary;
-    if (HOST.os === 'darwin') {
+    if (HOST.os === 'darwin' && this.mode === 'extension') {
       await clearQuarantine(this.binary);
     }
     if (HOST.os === 'win32') {
@@ -342,9 +379,17 @@ export class PetHost {
       }
     }
     const log = await fs.open(path.join(this.directory, 'overlay.log'), 'a');
+    if (!this.canLaunch()) {
+      await log.close();
+      return;
+    }
     const child = spawn(program, ['--dir', this.directory], {
       detached: true,
       stdio: ['ignore', log.fd, log.fd],
+    });
+    this.helper = child;
+    child.once('close', () => {
+      if (this.helper === child) this.helper = undefined;
     });
     child.on('error', (error) => {
       console.error('[AgentPulse] 桌面小伙伴启动失败', error);
@@ -461,12 +506,11 @@ export class PetHost {
       return;
     }
     if (command.type === 'pause') {
-      await this.setPresence('paused');
+      await this.pause();
       return;
     }
     if (command.type === 'quit') {
-      await this.setPresence('stopped');
-      await this.stopHelper();
+      await this.quit();
     }
   }
 
@@ -548,6 +592,10 @@ export class PetHost {
   }
 
   private async stopHelper(): Promise<void> {
+    if (this.mode === 'desktop') {
+      this.helper?.kill();
+      return;
+    }
     const text = await fs.readFile(path.join(this.directory, 'helper.pid'), 'utf8').catch(() => '');
     const pid = Number(text);
     if (!Number.isInteger(pid) || pid <= 0) {
@@ -581,6 +629,7 @@ export class PetHost {
       bot = 'active';
     }
     return {
+      desktop: this.mode === 'desktop',
       bot,
       dndTimed,
       dndUntil: this.dndUntil,
@@ -812,6 +861,14 @@ async function readNumber(file: string, key: string): Promise<number> {
   const body = await readJson<Record<string, unknown>>(file);
   const value = body?.[key];
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+async function desktopActive(): Promise<boolean> {
+  const dir = path.join(desktopDataDir(HOST), 'pet');
+  const state = await readJson<{ pid: number }>(path.join(dir, 'pet.json'));
+  if (!state || !Number.isInteger(state.pid)) return false;
+  const beat = await fs.stat(path.join(dir, 'heartbeats', String(state.pid))).catch(() => null);
+  return !!beat && Date.now() - beat.mtimeMs < HEARTBEAT_STALE_MS;
 }
 
 function portOpen(port: number): Promise<boolean> {

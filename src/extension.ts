@@ -1,21 +1,12 @@
-import { execFile, spawn } from 'child_process';
 import { promises as fs, watch, type FSWatcher } from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import {
-  HOST,
-  LaunchSpec,
-  appDataDir,
-  appLaunches,
-  codexResumeLaunches,
-  isCodexDialogId,
-  launchEnv,
-} from './host';
+import { HOST, appDataDir, appLaunches } from './host';
+import { focusApplication, launchFirst, resumeCodex } from './launch';
 import { aggregate, createMemory } from './probes/aggregator';
 import { probeFiles } from './probes/fileProbe';
 import { probeDialogs } from './probes/dialogProbe';
 import { probeProcesses } from './probes/processProbe';
-import { parseWinImage } from './probes/winProcess';
 import {
   AgentId,
   AgentMemory,
@@ -24,7 +15,6 @@ import {
   ProcessAggregate,
   StatusTransition,
 } from './types';
-import { sharedWinShell } from './winShell';
 import { SidebarProvider } from './webview/sidebarProvider';
 import { PetHost } from './companion/petHost';
 
@@ -400,7 +390,7 @@ async function focusApp(agentId: AgentId, dialogId?: string): Promise<void> {
     return;
   }
   if (agentId === 'codex') {
-    if (dialogId && isCodexDialogId(dialogId) && await launchFirst(codexResumeLaunches(HOST, dialogId))) {
+    if (await resumeCodex(dialogId)) {
       return;
     }
     try {
@@ -413,48 +403,10 @@ async function focusApp(agentId: AgentId, dialogId?: string): Promise<void> {
       return;
     }
   }
-  const image = HOST.os === 'win32' ? await runningImage(agentId) : null;
-  if (await launchFirst(appLaunches(HOST, appCandidates(agent), image))) {
+  if (await focusApplication(agent, lastProcesses?.[agentId].pids ?? [])) {
     return;
   }
   void vscode.window.showWarningMessage(`无法唤起 ${agent.displayName}，请确认应用已经安装。`);
-}
-
-async function runningImage(agentId: AgentId): Promise<string | null> {
-  const pids = lastProcesses?.[agentId].pids ?? [];
-  if (pids.length === 0) {
-    return null;
-  }
-  return parseWinImage(await sharedWinShell().request({ kind: 'image', pids }, 4000));
-}
-
-async function launchFirst(specs: LaunchSpec[]): Promise<boolean> {
-  for (const spec of specs) {
-    if (await runLaunch(spec)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function runLaunch(spec: LaunchSpec): Promise<boolean> {
-  const env = launchEnv(HOST, process.env);
-  if (spec.wait) {
-    return new Promise((resolve) => {
-      execFile(spec.file, spec.args, { timeout: 8000, env, windowsHide: true }, (error) => {
-        resolve(!error);
-      });
-    });
-  }
-  // 图形程序不加 windowsHide：Windows 会把它当成新程序第一个窗口的显示方式。
-  return new Promise((resolve) => {
-    const child = spawn(spec.file, spec.args, { detached: true, stdio: 'ignore', env });
-    child.once('error', () => resolve(false));
-    child.once('spawn', () => {
-      child.unref();
-      resolve(true);
-    });
-  });
 }
 
 async function openDir(agentId: AgentId): Promise<void> {
@@ -477,17 +429,6 @@ async function openDir(agentId: AgentId): Promise<void> {
 
 function findAgent(agentId: AgentId): AgentSnapshot | undefined {
   return lastPayload?.agents.find((agent) => agent.id === agentId);
-}
-
-function appCandidates(agent: AgentSnapshot): string[] {
-  const names = [agent.appName];
-  if (agent.id === 'doubao') {
-    names.push('豆包', 'Doubao');
-  }
-  if (agent.id === 'workbuddy') {
-    names.push('WorkBuddy', 'Workbuddy');
-  }
-  return [...new Set(names.filter((name) => name.trim().length > 0))];
 }
 
 function schedule(): void {

@@ -296,7 +296,7 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
   <div class="menu" id="menu">
     <button type="button" data-menu="skin">皮肤</button>
     <button type="button" data-menu="pause">暂停</button>
-    <p class="menu-note">暂停后，点 Cursor 状态栏的「恢复机器人」。</p>
+    <p class="menu-note" id="resumeHint">暂停后，点 Cursor 状态栏的「恢复机器人」。</p>
     <button type="button" data-menu="quit">退出</button>
   </div>
   <div class="bot" id="bot" data-skin="" data-mood="idle">
@@ -946,6 +946,7 @@ function apply(data) {
   if (!live.skin) live.skin = DEFAULT_SKIN;
   if (!live.wellness) live.wellness = { workMs: 0, idleMs: -1, markedHour: 0, quipAt: 0, quipIndex: 0 };
   if (!live.presence) live.presence = 'running';
+  if (live.desktop) document.getElementById('resumeHint').textContent = '从菜单栏或托盘恢复';
   syncWellnessClock();
   document.body.classList.toggle('is-away', live.presence !== 'running');
   if (live.presence !== 'running') {
