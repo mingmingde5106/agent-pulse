@@ -12,6 +12,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+trap {
+  $line = $_.InvocationInfo.ScriptLineNumber
+  [Console]::Error.WriteLine("install-windows.ps1:$line $($_.Exception.Message)")
+  exit 1
+}
+
 function Fail([string]$message) {
   Write-Host $message
   exit 1

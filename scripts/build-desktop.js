@@ -17,9 +17,9 @@ function run(file, ...args) {
   try {
     process.stdout.write(execFileSync(file, args, { stdio: 'pipe' }));
   } catch (error) {
-    const lines = `${error.stdout || ''}\n${error.stderr || ''}`.trim().split(/\r?\n/);
-    const reason = lines.find(line => /check-host:|AssertionError|error CS\d+|error TS\d+|: error |^Invoke-WebRequest :/i.test(line)) || lines.at(-1);
-    console.error(`::error::${path.basename(file)}: ${reason}`);
+    const output = [error.stdout, error.stderr].filter(Boolean).map(buffer => buffer.toString().trim()).join('\n');
+    const reason = output.trim().split(/\r?\n/).slice(-18).join(' ').slice(-1700);
+    console.error(`::error::${path.basename(file)}: ${reason.replaceAll('%', '%25')}`);
     throw error;
   }
 }
