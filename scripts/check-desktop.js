@@ -38,6 +38,7 @@ async function main() {
   const start = (file, args = []) => spawn(file, args, { env, cwd: data, stdio: ['pipe', 'pipe', 'ignore'] });
   let child;
   let lastPid;
+  let phase = 'extract';
   try {
     if (mac) {
       execFileSync('ditto', ['-x', '-k', archive, data]);
@@ -46,6 +47,7 @@ async function main() {
       execFileSync('tar.exe', ['-xf', archive, '-C', data]);
     }
     for (const native of [false, true]) {
+      phase = native ? 'native launcher' : 'bundled node';
       child = native ? start(launcher) : start(runtime, [script]);
       const endpoint = await until('local server', async () => {
         assert.equal(child.exitCode, null, 'App exited before opening the board');
@@ -100,6 +102,12 @@ async function main() {
       console.log(native ? 'Native app: launch, single instance, skin, overlay, heartbeat, quit OK'
         : 'Bundled runtime: board, agents, pause, resume, EOF OK');
     }
+  } catch (error) {
+    if (process.env.GITHUB_ACTIONS) {
+      const failures = (await read('overlay.log')).match(/\[agent-pulse-pet\] (webview2|navigation failed|heartbeat lost)[^\r\n]*/g);
+      console.error(`::error::${phase}: ${error.message.split('\n')[0]} ${failures?.at(-1) || ''}`);
+    }
+    throw error;
   } finally {
     if (child && child.exitCode === null) child.kill();
     await fs.rm(data, { recursive: true, force: true, maxRetries: 5 });

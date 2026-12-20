@@ -13,7 +13,15 @@ const resources = path.join(app, mac ? 'Contents/Resources' : 'resources');
 const archive = path.join(output, `AgentPulse-${mac ? 'macOS' : 'Windows'}-${process.arch}.zip`);
 
 function run(file, ...args) {
-  execFileSync(file, args, { stdio: 'inherit' });
+  if (!process.env.GITHUB_ACTIONS) return execFileSync(file, args, { stdio: 'inherit' });
+  try {
+    process.stdout.write(execFileSync(file, args, { stdio: 'pipe' }));
+  } catch (error) {
+    const lines = `${error.stdout || ''}\n${error.stderr || ''}`.trim().split(/\r?\n/);
+    const reason = lines.find(line => /error CS\d+|error TS\d+|: error /i.test(line)) || lines.at(-1);
+    console.error(`::error::${path.basename(file)}: ${reason}`);
+    throw error;
+  }
 }
 
 function copy(source, dest = source) {
@@ -52,8 +60,13 @@ if (mac) {
 copy('LICENSE');
 const nodeRoot = path.dirname(process.execPath);
 const license = ['LICENSE', 'LICENSE.txt', '../LICENSE'].map(name => path.resolve(nodeRoot, name)).find(fs.existsSync);
-if (!license) throw new Error('找不到 Node.js 的 LICENSE，请使用 nodejs.org 的官方发行包。');
-copy(license, 'Node-LICENSE.txt');
+if (license) {
+  copy(license, 'Node-LICENSE.txt');
+} else {
+  if (process.env.GITHUB_ACTIONS) console.log(`::notice::Node ${process.version} has no local LICENSE; fetching the matching license.`);
+  run('curl', '-fsSL', '--max-time', '30', `https://raw.githubusercontent.com/nodejs/node/${process.version}/LICENSE`,
+    '-o', path.join(resources, 'Node-LICENSE.txt'));
+}
 copy('media/companion.html');
 copy('media/skins.js');
 for (const entry of ['desktop', 'collect', 'host', 'launch', 'types', 'winShell']) copy(`out/${entry}.js`);
