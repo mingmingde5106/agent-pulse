@@ -208,17 +208,22 @@ async function live(executable) {
     assert.ok(a, 'first sample did not parse');
     assert.ok(a.rows.length >= 50, 'only ' + a.rows.length + ' rows');
     assert.ok(a.rows.some((row) => row.pid === shell.pid), 'shell pid missing from its own sample');
+    const before = process.cpuUsage();
     const burnUntil = Date.now() + 1000;
     while (Date.now() < burnUntil) {
-      // 让本进程占满一个核大约一秒，下面的差值应接近 100。
+      // 两次采样之间还包括 PowerShell 查询的耗时。
     }
+    const usage = process.cpuUsage(before);
     const b = win.parseWinSample(await shell.request({ kind: 'sample' }, 15000));
     assert.ok(b, 'second sample did not parse');
     const self = win.toParsedProcesses(b, a).find((row) => row.pid === process.pid);
     assert.ok(self, 'own pid missing');
     assert.ok(self.rssKb > 0, 'own rss is 0');
     assert.ok(probe.parsePsLine(`${self.pid} ${self.cpu} ${self.rssKb} ${self.etime} node`), 'own etime did not parse');
-    assert.ok(self.cpu >= 40 && self.cpu <= 130, `own cpu ${self.cpu} after one busy second, sample interval ${b.atMs - a.atMs}ms`);
+    const usedMs = (usage.user + usage.system) / 1000;
+    const sampledMs = self.cpu * (b.atMs - a.atMs) / 100;
+    assert.ok(usedMs > 0 && Math.abs(sampledMs - usedMs) <= Math.max(50, usedMs * 0.15),
+      `CPU time: probe ${sampledMs}ms, node ${usedMs}ms, sample interval ${b.atMs - a.atMs}ms`);
     if (process.platform === 'win32') {
       const tagged = b.rows.find((row) => row.pid === marker.pid);
       assert.ok(tagged && tagged.command.includes('蔡徐坤-agent-pulse'), 'Chinese command line did not survive: ' + (tagged && tagged.command));
