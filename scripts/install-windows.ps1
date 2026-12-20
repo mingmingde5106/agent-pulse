@@ -95,16 +95,27 @@ New-Item -ItemType Directory -Force -Path $cache, $bin | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
+function Get-Sha256([string]$file) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $stream = [System.IO.File]::OpenRead($file)
+  try {
+    return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+  } finally {
+    $stream.Dispose()
+    $sha.Dispose()
+  }
+}
+
 function Get-Pinned([string]$name, [string]$url, [string]$sha256) {
   $file = Join-Path $cache $name
-  if ((Test-Path $file) -and (Get-FileHash -Algorithm SHA256 -Path $file).Hash -eq $sha256) {
+  if ((Test-Path $file) -and (Get-Sha256 $file) -eq $sha256) {
     return $file
   }
   $part = $file + '.part'
   Remove-Item -Force -ErrorAction SilentlyContinue $part
   Write-Host ('下载 ' + $url)
   Invoke-WebRequest -Uri $url -OutFile $part -UseBasicParsing
-  $hash = (Get-FileHash -Algorithm SHA256 -Path $part).Hash
+  $hash = Get-Sha256 $part
   if ($hash -ne $sha256) {
     Remove-Item -Force $part
     Fail ($name + ' 的 SHA-256 是 ' + $hash + '，应为 ' + $sha256 + '。没有使用这个文件。')
