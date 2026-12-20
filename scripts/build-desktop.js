@@ -49,9 +49,9 @@ if (mac) {
 } else {
   run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/install-windows.ps1', '-BuildOnly');
   const csc = path.join(process.env.WINDIR, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
-  run(csc, '/nologo', '/target:winexe', '/codepage:65001', '/optimize+', '/win32icon:media/AgentPulse.ico',
+  run(csc, '/nologo', '/target:winexe', '/codepage:65001', '/optimize+', `/win32icon:${path.resolve('media', 'AgentPulse.ico')}`,
     '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', `/out:${path.join(app, 'AgentPulse.exe')}`,
-    'native/windows/AgentPulse.cs');
+    path.resolve('native', 'windows', 'AgentPulse.cs'));
   copy(process.execPath, 'node.exe');
   for (const file of ['pet-overlay.exe', 'Microsoft.Web.WebView2.Core.dll', 'WebView2Loader.dll',
     'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt', 'sqlite3.exe']) copy(`bin/win32/${file}`);
