@@ -2,6 +2,12 @@
 
 AgentPulse 0.1.0 只有一套监控逻辑。四个市场要的是四种包。不要把 `agent-pulse-0.1.0.vsix` 原样投到 Codex、WorkBuddy 或 DeepSeek Harness。下面写清边界，以及已经放进仓库的薄外壳。源码没有复制成四套。用户怎么装，见 [README.md](README.md)。
 
+## 独立桌面应用
+
+独立版不投递到下面四个市场。`native/macos/AgentPulse.m` 和 `native/windows/AgentPulse.cs` 提供菜单栏和托盘入口。启动器运行包内的 Node.js 和 `out/desktop.js`，通过标准输入发送 `pause`、`resume`、`quit`。关闭启动器后，采集进程也会退出。
+
+`npm run desktop` 在 `.cache/desktop/` 生成本机应用和 ZIP，不安装编辑器扩展。GitHub Actions 的 `Desktop apps` 工作流可以手动构建测试包。推送 `desktop-v*` 标签后，工作流从每份 ZIP 启动应用并验收，全部通过才在 GitHub Releases 上传三个 ZIP 和 `SHA256SUMS.txt`。不会发布到 Open VSX。
+
 ## 可以共用
 
 这些文件不感知自己跑在哪个宿主里，也不引用 `vscode`：
@@ -28,7 +34,7 @@ AgentPulse 0.1.0 只有一套监控逻辑。四个市场要的是四种包。不
 | WorkBuddy | 开放平台上的技能、专家或 HTTPS 连接器 | `distrib/workbuddy/skill/`：一份技能 | 专家包、连接器、透明窗口 |
 | DeepSeek Harness | `apply(ctx)` 插件，用 npm 包或 git 地址装进 profile | `distrib/deepseek/index.mjs` 和 `cordis.patch.yml` | 官方市场条目、透明窗口 |
 
-透明窗口只属于 Cursor。macOS 上它依赖 `bin/pet-overlay`、WebKit 和扩展的 UI 进程。Windows 上它依赖 `bin\win32\pet-overlay.exe`、两个 WebView2 DLL 和系统自带的 WebView2 Runtime。Codex 插件、WorkBuddy 技能和 Harness 的 `apply(ctx)` 都叫同一条采集命令，不启动这只机器人。三个外壳用 `process.execPath` 跑 `out/collect.js`，所以在 Windows 上也能拿到状态。
+独立 App 和 Cursor 扩展共用 `PetHost` 和透明窗口。macOS 上窗口依赖 `bin/pet-overlay` 和 WebKit。Windows 上它依赖 `bin\win32\pet-overlay.exe`、两个 WebView2 DLL 和系统自带的 WebView2 Runtime。Codex 插件、WorkBuddy 技能和 Harness 的 `apply(ctx)` 都叫同一条采集命令，不启动这只机器人。三个外壳用 `process.execPath` 跑 `out/collect.js`，所以在 Windows 上也能拿到状态。
 
 ## 四个包分别怎么交
 

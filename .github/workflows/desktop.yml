@@ -1,0 +1,55 @@
+name: Desktop apps
+
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop
+      - run: node scripts/check-desktop.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentPulse-${{ matrix.os }}
+          path: .cache/desktop/AgentPulse-*.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: AgentPulse-*
+          merge-multiple: true
+      - name: Publish desktop downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum AgentPulse-macOS-arm64.zip AgentPulse-macOS-x64.zip AgentPulse-Windows-x64.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "AgentPulse 桌面版 ${GITHUB_REF_NAME#desktop-v}" \
+            --notes "解压后打开 AgentPulse.app 或 AgentPulse.exe。Windows 请保留 resources 目录。Mac 仅做临时签名，未经 Apple 公证；Windows 未做代码签名。安装说明见 [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md)。" \
+            AgentPulse-*.zip SHA256SUMS.txt
