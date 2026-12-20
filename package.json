@@ -98,6 +98,7 @@
   },
   "scripts": {
     "compile": "tsc -p ./",
+    "desktop": "node scripts/build-desktop.js",
     "watch": "tsc -watch -p ./",
     "snapshot": "node out/collect.js"
   },

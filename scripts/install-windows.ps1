@@ -135,6 +135,8 @@ $sqlite = Get-Pinned ('sqlite-tools-win-' + $arch + '-3550000.zip') `
   $sqliteHash[$arch]
 Expand-Entry $webview 'lib/net462/Microsoft.Web.WebView2.Core.dll' (Join-Path $bin 'Microsoft.Web.WebView2.Core.dll')
 Expand-Entry $webview ('runtimes/win-' + $arch + '/native/WebView2Loader.dll') (Join-Path $bin 'WebView2Loader.dll')
+Expand-Entry $webview 'LICENSE.txt' (Join-Path $bin 'WebView2-LICENSE.txt')
+Expand-Entry $webview 'NOTICE.txt' (Join-Path $bin 'WebView2-NOTICE.txt')
 Expand-Entry $sqlite 'sqlite3.exe' (Join-Path $bin 'sqlite3.exe')
 
 Write-Host '编译透明窗口…'

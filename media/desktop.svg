@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x2="0.25" y2="1">
+      <stop stop-color="#283D63"/><stop offset="1" stop-color="#0B1528"/>
+    </linearGradient>
+    <linearGradient id="shell" x2="0.4" y2="1">
+      <stop stop-color="#FFFFFF"/><stop offset=".65" stop-color="#E0F1FF"/><stop offset="1" stop-color="#A1BCD9"/>
+    </linearGradient>
+    <linearGradient id="pulse">
+      <stop stop-color="#62D8FF"/><stop offset="1" stop-color="#66FFD0"/>
+    </linearGradient>
+  </defs>
+  <rect x="70" y="70" width="884" height="884" rx="218" fill="url(#tile)"/>
+  <rect x="191" y="242" width="642" height="470" rx="222" fill="#040D1D"/>
+  <rect x="191" y="222" width="642" height="470" rx="222" fill="url(#shell)"/>
+  <rect x="252" y="304" width="520" height="314" rx="157" fill="url(#tile)"/>
+  <path d="M411 416v88m202-88v88" stroke="url(#pulse)" stroke-width="62" stroke-linecap="round"/>
+  <path d="M306 792h112l37-51 64 101 60-104 34 54h105" stroke="url(#pulse)" stroke-width="35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
