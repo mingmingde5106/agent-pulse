@@ -13,6 +13,7 @@ const win = require(path.join(out, 'probes', 'winProcess.js'));
 const { HOST, appDataDir, hostFor } = host;
 
 const mac = hostFor('darwin', '/Users/u', {});
+assert.strictEqual(host.desktopDataDir(mac), '/Users/u/Library/Application Support/AgentPulse');
 for (const name of ['Cursor', 'Workbuddy', 'Doubao']) {
   assert.strictEqual(appDataDir(mac, name), '/Users/u/Library/Application Support/' + name);
 }
@@ -31,6 +32,7 @@ if (process.platform === 'darwin') {
 }
 
 const pc = hostFor('win32', 'C:\\Users\\蔡徐坤', { APPDATA: 'C:\\Users\\蔡徐坤\\AppData\\Roaming' });
+assert.strictEqual(host.desktopDataDir(pc), 'C:\\Users\\蔡徐坤\\AppData\\Roaming\\AgentPulse');
 assert.strictEqual(dataDirFor(pc, 'cursor'), 'C:\\Users\\蔡徐坤\\AppData\\Roaming\\Cursor\\User\\workspaceStorage');
 assert.strictEqual(dataDirFor(pc, 'doubao'), 'C:\\Users\\蔡徐坤\\AppData\\Roaming\\Doubao');
 assert.strictEqual(dataDirFor(pc, 'codex'), 'C:\\Users\\蔡徐坤\\.codex');
@@ -157,7 +159,7 @@ assert.ok(installer[0] === 0xef && installer[1] === 0xbb && installer[2] === 0xb
 const shellFlag = process.argv.indexOf('--shell');
 const shellExe = shellFlag > 0 ? process.argv[shellFlag + 1] : process.platform === 'win32' ? 'powershell.exe' : '';
 main().then(() => console.log(shellExe ? 'host ok, live shell ok' : 'host ok'), (error) => {
-  console.error(error);
+  console.error('check-host:', error.message);
   process.exit(1);
 });
 
@@ -202,7 +204,6 @@ async function live(executable) {
   const marker = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)', '蔡徐坤-agent-pulse'], { stdio: 'ignore' });
   try {
     const first = await shell.request({ kind: 'sample' }, 30000);
-    console.log(first.split('\n').slice(0, 20).join('\n'));
     const a = win.parseWinSample(first);
     assert.ok(a, 'first sample did not parse');
     assert.ok(a.rows.length >= 50, 'only ' + a.rows.length + ' rows');
@@ -217,7 +218,7 @@ async function live(executable) {
     assert.ok(self, 'own pid missing');
     assert.ok(self.rssKb > 0, 'own rss is 0');
     assert.ok(probe.parsePsLine(`${self.pid} ${self.cpu} ${self.rssKb} ${self.etime} node`), 'own etime did not parse');
-    assert.ok(self.cpu >= 40 && self.cpu <= 130, 'own cpu ' + self.cpu + ' after one busy second');
+    assert.ok(self.cpu >= 40 && self.cpu <= 130, `own cpu ${self.cpu} after one busy second, sample interval ${b.atMs - a.atMs}ms`);
     if (process.platform === 'win32') {
       const tagged = b.rows.find((row) => row.pid === marker.pid);
       assert.ok(tagged && tagged.command.includes('蔡徐坤-agent-pulse'), 'Chinese command line did not survive: ' + (tagged && tagged.command));

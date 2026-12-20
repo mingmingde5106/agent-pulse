@@ -18,7 +18,7 @@ function run(file, ...args) {
     process.stdout.write(execFileSync(file, args, { stdio: 'pipe' }));
   } catch (error) {
     const lines = `${error.stdout || ''}\n${error.stderr || ''}`.trim().split(/\r?\n/);
-    const reason = lines.find(line => /error CS\d+|error TS\d+|: error /i.test(line)) || lines.at(-1);
+    const reason = lines.find(line => /check-host:|AssertionError|error CS\d+|error TS\d+|: error |^Invoke-WebRequest :/i.test(line)) || lines.at(-1);
     console.error(`::error::${path.basename(file)}: ${reason}`);
     throw error;
   }
