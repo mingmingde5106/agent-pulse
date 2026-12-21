@@ -6,32 +6,20 @@
 <title>同屏</title>
 <style>
 :root{
-  --surface:#ffffff;
-  --panel:#ffffff;
-  --canvas:#fbfbfd;
-  --ink:#1d1d1f; --ink-2:#6e6e73; --ink-3:#a1a1a6;
-  --line:rgba(0,0,0,.085); --line-2:rgba(0,0,0,.14);
-  --blue:#0071e3; --warm:#c06a18; --warm-soft:#fff7ee;
-  --soft:rgba(0,0,0,.028);
-  --shadow-pop:0 24px 70px rgba(22,26,44,.22),0 2px 8px rgba(22,26,44,.08);
-  --shadow-win:0 30px 90px rgba(22,26,44,.28),0 2px 10px rgba(22,26,44,.1);
-  --shadow-1:0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.045);
+  --surface:#FFF8DC;
+  --panel:#FFF8DC;
+  --canvas:#FFF8DC;
+  --ink:#3A2A12; --ink-2:#6B5428; --ink-3:#6F5A34;
+  --line:rgba(122,78,0,.16); --line-2:rgba(122,78,0,.28);
+  --blue:#7A4E00; --warm:#9a5410; --warm-soft:#FFE8C2;
+  --soft:rgba(122,78,0,.07);
+  --shadow-pop:0 18px 36px rgba(90,62,12,.22);
+  --shadow-win:0 24px 50px rgba(90,62,12,.24);
+  --shadow-1:0 1px 2px rgba(90,62,12,.06), 0 10px 30px rgba(90,62,12,.08);
   --radius:18px;
   --ease:cubic-bezier(.25,1,.5,1);
   --ease-inout:cubic-bezier(.65,0,.35,1);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
-}
-[data-theme="dark"]{
-  --surface:#262730;
-  --panel:#2a2b34;
-  --canvas:#1e1f28;
-  --ink:#f5f5f7; --ink-2:#a9a9b2; --ink-3:#77777f;
-  --line:rgba(255,255,255,.1); --line-2:rgba(255,255,255,.18);
-  --blue:#4da3ff; --warm:#e39a4e; --warm-soft:rgba(227,154,78,.12);
-  --soft:rgba(255,255,255,.045);
-  --shadow-pop:0 24px 70px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);
-  --shadow-win:0 30px 90px rgba(0,0,0,.6);
-  --shadow-1:0 1px 2px rgba(0,0,0,.2), 0 10px 30px rgba(0,0,0,.28);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
@@ -103,36 +91,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bot.is-nod .body{animation:life-nod .68s ease}
 #bot.is-look .eyes{transform-box:fill-box;transform-origin:center;animation:life-look .74s ease}
 #bot.is-blink .eyes{transform-box:fill-box;transform-origin:center;animation:lid .15s linear}
-.badge{position:absolute;top:-2px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--warm);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--surface);box-shadow:0 3px 8px rgba(192,106,24,.35);opacity:0;transform:scale(.4);transition:opacity .3s var(--ease),transform .4s var(--ease);z-index:6;pointer-events:none}
+.badge{position:absolute;top:-2px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--warm);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--surface);box-shadow:0 3px 8px rgba(154,84,16,.35);opacity:0;transform:scale(.4);transition:opacity .3s var(--ease),transform .4s var(--ease);z-index:6;pointer-events:none}
 .badge.is-on{opacity:1;transform:none}
 .badge.is-dot{width:11px;min-width:11px;height:11px;padding:0;top:2px;right:2px}
 .badge.is-live{animation:dotblink 1.25s ease-in-out infinite}
 @keyframes dotblink{0%,100%{opacity:1;transform:none}50%{opacity:.25;transform:scale(.78)}}
-.bubble{position:absolute;bottom:74px;right:76px;width:max-content;max-width:168px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;z-index:22;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:9px 13px;box-shadow:0 12px 28px rgba(20,24,40,.16);opacity:0;transform:translateX(9px) scale(.96);pointer-events:none;transition:opacity .32s var(--ease),transform .42s var(--ease)}
+.bubble{position:absolute;bottom:74px;right:76px;width:max-content;max-width:168px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;z-index:22;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:9px 13px;box-shadow:0 10px 24px rgba(58,42,18,.12);opacity:0;transform:translateX(9px) scale(.96);pointer-events:none;transition:opacity .32s var(--ease),transform .42s var(--ease)}
 .bubble.is-visible{opacity:1;transform:none}
 .bubble::after{content:"";position:absolute;right:-6px;bottom:14px;width:11px;height:11px;background:var(--panel);border-right:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
-.bubble b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:650;line-height:1.45}
+.bubble b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:650;line-height:1.45;color:var(--ink)}
 .bubble-pip{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;vertical-align:1px}
 .bubble small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:12px;line-height:1.4;color:var(--ink-3)}
 .bot-wrap.flip .bubble{left:80px;right:auto}
 .bot-wrap.flip .bubble::after{left:-6px;right:auto;border-right:0;border-top:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
 .bot-wrap.is-open .bubble{opacity:0}
-.popover,.main-window{
-  --surface:#FFF8DC; --panel:#FFF8DC; --canvas:#FFF3C4;
-  --ink:#3A2A12; --ink-2:#6B5428; --ink-3:#6F5A34;
-  --line:rgba(122,78,0,.16); --line-2:rgba(122,78,0,.28);
-  --blue:#7A4E00; --warm:#9a5410; --warm-soft:#FFE8C2;
-  --soft:rgba(122,78,0,.07);
-  --shadow-pop:0 18px 36px rgba(90,62,12,.22);
-  --shadow-win:0 24px 50px rgba(90,62,12,.24);
-  color:#3A2A12;
-}
-.popover{position:absolute;bottom:80px;right:0;width:348px;min-width:348px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:#FFF8DC;border:2px solid #C4A035;border-radius:12px;padding:14px 14px 12px;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .2s var(--ease);color:#3A2A12}
-.pop-x{position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border:1px dashed #C4A035;border-radius:4px;background:#FFF3C4;color:var(--ink-2);font-size:16px;line-height:1;cursor:pointer}
+.popover{position:absolute;bottom:80px;right:0;width:348px;min-width:348px;max-height:var(--pop-max,486px);overflow-y:auto;z-index:24;background:var(--panel);border:2px solid #C4A035;border-radius:12px;padding:14px 14px 12px;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .2s var(--ease);color:var(--ink)}
+.pop-x{position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border:1px dashed #C4A035;border-radius:4px;background:#FFF8DC;color:var(--ink-2);font-size:16px;line-height:1;cursor:pointer}
 .pop-x:hover{background:#FFE8C2;color:var(--ink)}
 .popover.is-open,.popover.is-open *{pointer-events:auto}
 .popover.is-open{opacity:1}
-.popover::after{content:"";position:absolute;bottom:-8px;right:22px;width:13px;height:13px;background:#FFF8DC;border-right:2px solid #C4A035;border-bottom:2px solid #C4A035;transform:rotate(45deg)}
+.popover::after{content:"";position:absolute;bottom:-8px;right:22px;width:13px;height:13px;background:var(--panel);border-right:2px solid #C4A035;border-bottom:2px solid #C4A035;transform:rotate(45deg)}
+.ticket-hero{display:flex;align-items:center;gap:10px;margin:0 28px 10px 0}
+.ticket-hero .bot,.mw-bob.bot{position:relative;width:46px;height:46px;flex:none;animation:none;cursor:default}
+.mw-bob.bot{width:36px;height:36px}
+.ticket-hero .bot .art,.mw-bob .art{width:100%;height:100%;display:block}
+.ticket-hero strong{display:block;font-size:16px;font-weight:750}
+.ticket-hero small{display:block;margin-top:3px;font-size:11.5px;color:var(--ink-3)}
 .bot-wrap.flip .popover{left:0;right:auto;transform-origin:bottom left}
 .bot-wrap.flip .popover::after{left:22px;right:auto;border-right:0;border-left:2px solid #C4A035}
 .bot-wrap.below .popover{top:80px;bottom:auto}
@@ -145,7 +129,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pop-sync{width:7px;height:7px;border-radius:50%;background:#34a853;box-shadow:0 0 0 4px rgba(52,168,83,.12);margin-top:6px;flex:none}
 .pop-label{font-size:11px;letter-spacing:.09em;color:var(--ink-3);margin:0 0 9px}
 .order-no{flex:none;font-size:10px;font-weight:800;color:#7A4E00;letter-spacing:.04em}
-.p-item{position:relative;width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:10px 10px 10px 16px;margin-bottom:8px;border:1px solid #E2C56A;border-left:0;background:#FFF8DC;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 92%,8px 84%,0 76%,8px 68%,0 60%,8px 52%,0 44%,8px 36%,0 28%,8px 20%,0 12%,8px 4%);transition:transform .24s var(--ease),background .24s var(--ease)}
+.p-item{position:relative;width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;padding:10px 10px 10px 16px;margin-bottom:8px;border:1px solid #E2C56A;border-left:0;background:var(--panel);clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 92%,8px 84%,0 76%,8px 68%,0 60%,8px 52%,0 44%,8px 36%,0 28%,8px 20%,0 12%,8px 4%);transition:transform .24s var(--ease),background .24s var(--ease)}
 .p-item:hover{transform:translateY(-1px);background:#FFFDF2}
 .p-item.needs{background:#FFE8C2}
 .p-badge{width:27px;height:27px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700}
@@ -175,28 +159,25 @@ button.p-main{border:0;background:transparent;text-align:left;padding:0}
 .pop-state h3{margin:14px 0 7px;font-size:17px;font-weight:680;letter-spacing:-.02em}
 .pop-state p{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
 .pop-state .quiet-btn{margin-top:18px;padding:9px 18px;font-size:13px}
-.empty-icon{width:50px;height:44px;margin:0 auto;border-radius:16px;position:relative;background:linear-gradient(158deg,#fff,#eceff5);border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(20,24,40,.14)}
-.empty-icon::before,.empty-icon::after{content:"";position:absolute;top:19px;width:10px;height:6px;border-radius:10px 10px 0 0;border-top:2.2px solid #2b2d34}
+.empty-icon{width:50px;height:44px;margin:0 auto;border-radius:16px;position:relative;background:linear-gradient(158deg,#FFF8DC,#FFE8C2);border:1px solid #E2C56A;box-shadow:0 8px 20px rgba(90,62,12,.14)}
+.empty-icon::before,.empty-icon::after{content:"";position:absolute;top:19px;width:10px;height:6px;border-radius:10px 10px 0 0;border-top:2.2px solid #3A2A12}
 .empty-icon::before{left:11px}.empty-icon::after{right:11px}
-.moon{width:36px;height:36px;border-radius:50%;margin:0 auto;box-shadow:inset -9px 2px 0 0 #c7c9d1}
+.moon{width:36px;height:36px;border-radius:50%;margin:0 auto;background:#FFE8C2;box-shadow:inset -9px 2px 0 0 #C4A035}
 .catch{position:fixed;inset:0;z-index:15;pointer-events:none}
 .catch.is-on{pointer-events:auto}
-.main-scrim{position:fixed;inset:0;background:rgba(20,24,40,.2);opacity:0;pointer-events:none;transition:opacity .35s var(--ease);z-index:28}
+.main-scrim{position:fixed;inset:0;background:rgba(90,62,12,.22);opacity:0;pointer-events:none;transition:opacity .35s var(--ease);z-index:28}
 .main-scrim.is-open{opacity:1;pointer-events:auto}
-.main-window{position:fixed;left:50%;top:50%;z-index:30;width:min(980px,90vw);height:min(680px,84vh);background:#FFF8DC;border:2px solid #C4A035;border-radius:12px;overflow:hidden;box-shadow:var(--shadow-win);opacity:0;transform:translate(calc(-50% + var(--wx, 0px)), calc(-46% + var(--wy, 0px))) scale(.965);pointer-events:none;transition:opacity .32s var(--ease),transform .48s var(--ease);display:flex;flex-direction:column;color:#3A2A12}
+.main-window{position:fixed;left:50%;top:50%;z-index:30;width:min(980px,90vw);height:min(680px,84vh);background:var(--panel);border:2px solid #C4A035;border-radius:12px;overflow:hidden;box-shadow:var(--shadow-win);opacity:0;transform:translate(calc(-50% + var(--wx, 0px)), calc(-46% + var(--wy, 0px))) scale(.965);pointer-events:none;transition:opacity .32s var(--ease),transform .48s var(--ease);display:flex;flex-direction:column;color:var(--ink)}
 .main-window.is-open{opacity:1;transform:translate(calc(-50% + var(--wx, 0px)), calc(-50% + var(--wy, 0px))) scale(1);pointer-events:auto}
 .main-window:not(.is-open),
 .main-window:not(.is-open) *{pointer-events:none}
 .main-window.is-dragging{transition:none}
-.mw-bar{height:44px;flex:none;display:flex;align-items:center;padding:0 16px;background:#FFF8DC;border-bottom:1px solid rgba(122,78,0,.16);position:relative;cursor:grab;user-select:none;touch-action:none}
+.mw-bar{height:52px;flex:none;display:flex;align-items:center;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;cursor:grab;user-select:none;touch-action:none}
 .main-window.is-dragging .mw-bar{cursor:grabbing}
-.mw-bar .lights{display:flex;gap:8px}
-.mw-bar .lights i{width:11px;height:11px;border-radius:50%}
-.mw-bar .lights i:nth-child(1){background:#ff5f57}.mw-bar .lights i:nth-child(2){background:#febc2e}.mw-bar .lights i:nth-child(3){background:#28c840}
-.mw-title{position:absolute;left:50%;transform:translateX(-50%);font-size:12.5px;font-weight:700;color:#3A2A12}
-.mw-close{margin-left:auto;border:0;background:transparent;color:var(--ink-3);font-size:17px;line-height:1;padding:4px 8px;border-radius:6px;cursor:pointer}
+.mw-title{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:700;color:var(--ink)}
+.mw-close{margin-left:auto;border:0;background:transparent;color:var(--ink-2);font-size:18px;line-height:1;padding:4px 8px;border-radius:6px;cursor:pointer}
 .mw-close:hover{background:var(--soft);color:var(--ink)}
-.mw-body{flex:1;min-height:0;display:flex;flex-direction:column;background:#FFF3C4;padding:16px 22px 8px}
+.mw-body{flex:1;min-height:0;display:flex;flex-direction:column;background:#FFF8DC;padding:16px 22px 8px}
 .picker{text-align:center;margin-bottom:12px;flex:none}
 .segmented{position:relative;display:inline-flex;padding:3px;border-radius:12px;background:rgba(122,78,0,.08)}
 .seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);background:#FFF8DC;border-radius:9px;box-shadow:0 1px 3px rgba(90,62,12,.12);transform:translateX(calc(var(--idx,0) * 100%));transition:transform .42s var(--ease)}
@@ -239,7 +220,7 @@ button.p-main{border:0;background:transparent;text-align:left;padding:0}
 .skin-label{font-size:11px;letter-spacing:.09em;color:var(--ink-3);margin:12px 2px 8px}
 .skin-label:first-child{margin-top:0}
 .skin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.skin-card{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;border:1px solid var(--line);border-radius:12px;background:#FFF3C4;padding:4px 2px 8px}
+.skin-card{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 2px 8px}
 .skin-card.is-selected{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:rgba(122,78,0,.08)}
 .skin-stage{position:relative;width:100%;height:74px;overflow:hidden;pointer-events:none}
 .skin-stage .bot{position:absolute;left:50%;top:54%;width:68px;height:68px;margin:0;transform:translate(-50%,-50%);animation:none;cursor:default}
@@ -254,7 +235,7 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 .status.needs{color:var(--warm);font-weight:650}
 .sdot{width:7px;height:7px;border-radius:50%;display:inline-block}
 .sdot.running{background:var(--blue)}
-.sdot.needs,.sdot.unread{background:var(--warm);box-shadow:0 0 0 4px rgba(192,106,24,.13)}
+.sdot.needs,.sdot.unread{background:var(--warm);box-shadow:0 0 0 4px rgba(154,84,16,.13)}
 .sdot.read,.sdot.idle{background:#c7c7cc}
 .status.unread{color:var(--warm);font-weight:650}
 .row-time{font-size:12px;color:var(--ink-3)}
@@ -270,7 +251,7 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 .hero-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;flex-wrap:wrap}
 .hero-meta{font-size:12.5px;color:var(--ink-3)}
 .hero-actions{display:flex;gap:10px}
-.btn-primary{border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;padding:11px 18px}
+.btn-primary{border:0;border-radius:999px;background:var(--blue);color:#FFF8DC;font-size:14px;font-weight:600;padding:11px 18px}
 .btn-quiet{border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font-size:14px;padding:11px 16px}
 .mini-label{display:flex;align-items:baseline;gap:10px;margin:24px 0 10px}
 .mini-label b{font-size:13px}
@@ -300,10 +281,16 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 .g-detail{display:none}
 .g-item.is-open .g-detail{display:block}
 .g-detail p{margin:10px 0;font-size:13px;line-height:1.6;color:var(--ink-2)}
-.toast{position:absolute;right:0;bottom:76px;z-index:40;width:max-content;max-width:200px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;background:rgba(29,29,31,.94);color:#fff;font-size:12.5px;padding:10px 14px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .28s var(--ease),transform .36s var(--ease)}
+.ticket-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ticket-card{position:relative;text-align:left;padding:14px 14px 12px 22px;background:var(--panel);border:1px solid #E2C56A;cursor:pointer;color:inherit;min-height:108px;clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 90%,10px 80%,0 70%,10px 60%,0 50%,10px 40%,0 30%,10px 20%,0 10%)}
+.ticket-card:hover{transform:translateY(-1px);background:#FFFDF2}
+.ticket-card.needs,.ticket-card.unread{background:#FFE8C2}
+.ticket-card.read,.ticket-card.row-read{opacity:.5}
+.ticket-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--ink-2)}
+.toast{position:absolute;right:0;bottom:76px;z-index:40;width:max-content;max-width:200px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;background:rgba(58,42,18,.94);color:#FFF8DC;font-size:12.5px;padding:10px 14px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .28s var(--ease),transform .36s var(--ease)}
 .bot-wrap.flip .toast{left:0;right:auto}
 .toast.is-visible{opacity:1}
-@media (max-width:800px){.grid{grid-template-columns:1fr}.hero-title{font-size:22px}}
+@media (max-width:800px){.grid,.ticket-grid{grid-template-columns:1fr}.hero-title{font-size:22px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -328,16 +315,16 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 <div class="main-scrim" id="mainScrim"></div>
 <div class="main-window" id="mainWindow">
   <div class="mw-bar" role="group" aria-label="拖动同屏窗口">
-    <div class="lights"><i></i><i></i><i></i></div>
-    <div class="mw-title" id="windowTitle">同屏 — 此刻</div>
+    <span class="bot mw-bob" id="mwBob" data-mood="idle"></span>
+    <div class="mw-title" id="windowTitle">出餐口 · 正在做</div>
     <button class="mw-close" id="mainClose" aria-label="关闭">×</button>
   </div>
   <div class="mw-body">
     <div class="picker">
       <div class="segmented" id="segmented">
         <span class="seg-thumb" id="segThumb"></span>
-        <button class="seg is-active" data-view="now">此刻</button>
-        <button class="seg" data-view="glance">一览</button>
+        <button class="seg is-active" data-view="now">正在做</button>
+        <button class="seg" data-view="glance">全部订单</button>
       </div>
       <p class="picker-note" id="pickerNote">在跑的和跑完还没点知道了的，都在这里。</p>
     </div>
@@ -356,8 +343,8 @@ body.is-away .bot-wrap,body.is-away .main-window,body.is-away .main-scrim,body.i
 <script>
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const NOTES = {
-  now: ['在跑的和跑完还没点知道了的，都在这里。', '同屏 — 此刻'],
-  glance: ['按平台分好，和你打开它们时的顺序一样。', '同屏 — 一览'],
+  now: ['在跑的和跑完还没点知道了的，都在这里。', '出餐口 · 正在做'],
+  glance: ['所有订单都在这里，点一张就能打开对话。', '出餐口 · 全部订单'],
 };
 const S = {
   needs: { label: '等你', cls: 'needs' },
@@ -407,10 +394,10 @@ let live = { bot: 'idle', dndTimed: false, syncedText: '刚刚同步', position:
 const $ = (sel) => document.querySelector(sel);
 const wrap = $('#botWrap');
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const plat = (id) => live.agents.find((item) => item.id === id) || { name: id, abbr: '·', color: '#8e8e93', tint: '#eee' };
+const plat = (id) => live.agents.find((item) => item.id === id) || { name: id, abbr: '·', color: '#8e8e93', tint: '#FFF8DC' };
 const hexColor = (value) => (/^#[0-9a-fA-F]{6}$/.test(value || '') ? value : '');
 const platformColor = (id) => hexColor(plat(id).color);
-const platformTint = (id) => hexColor(plat(id).tint) || '#eeeeee';
+const platformTint = (id) => hexColor(plat(id).tint) || '#FFF8DC';
 const sourceStyle = (id) => {
   const color = platformColor(id);
   return color ? ` style="--src:${color}"` : '';
@@ -520,7 +507,6 @@ function clientToGlobal(clientX, clientY) {
 }
 function neededRect() {
   if (live.presence && live.presence !== 'running') return { x: place.x, y: place.y, w: 8, h: 8 };
-  if (ui.dragging) return desktopBounds();
   const screen = screenAt(place.x, place.y);
   if (ui.main) return { x: screen.x, y: screen.y, w: screen.w, h: screen.h };
   layoutChrome();
@@ -573,6 +559,11 @@ function sendFrame(next) {
   });
 }
 function fitWindow() {
+  if (!frame.w || !frame.h) {
+    placeWrap({ x: Math.round(place.x - 16), y: Math.round(place.y - 20), w: 94, h: 102 });
+  } else {
+    placeWrap(frame);
+  }
   let next = neededRect();
   placeWrap(next);
   publishHits();
@@ -664,6 +655,23 @@ function skinBy(id) {
   const list = window.PET_SKINS || [];
   const resolved = typeof resolveSkinId === 'function' ? resolveSkinId(id) : (id || DEFAULT_SKIN);
   return list.find((item) => item.id === resolved) || list.find((item) => item.id === DEFAULT_SKIN) || list[0];
+}
+function liveArt(suffix) {
+  const skin = skinBy(live.skin || DEFAULT_SKIN);
+  if (!skin || typeof skinArt !== 'function') return '';
+  return skinArt(skin, suffix);
+}
+function heroMood() {
+  return $('#bot')?.dataset.mood || 'idle';
+}
+function paintMainArt() {
+  const node = $('#mwBob');
+  if (!node) return;
+  node.dataset.mood = heroMood();
+  node.innerHTML = liveArt('-bar');
+}
+function ticketHero(title, count) {
+  return `<div class="ticket-hero"><span class="bot" data-mood="${esc(heroMood())}">${liveArt('-hero')}</span><div><strong>${title}</strong><small>出餐口 ${esc(live.syncedText)} · ${count} 张单</small></div></div>`;
 }
 function mountSkin(id) {
   const skin = skinBy(id);
@@ -758,7 +766,8 @@ function renderPopover() {
   const running = runningDialogs();
   const unread = unreadDialogs();
   const foot = `<div class="pop-foot"><button class="link-btn" data-pop="main">打开同屏 ↗</button><span class="pop-actions"><button class="quiet-btn" data-pop="skin">皮肤</button><button class="quiet-btn" data-pop="settings">提醒设置</button></span></div>`;
-  const head = (title, extra) => `${closeBtn}<div class="pop-head"><div class="pop-head-copy"><strong>${title}</strong><small>${esc(live.syncedText)} · ${live.agents.length} 个平台</small></div><span class="pop-sync"></span></div>${extra ? `<div class="pop-ack-row">${extra}</div>` : ''}`;
+  const ticketCount = needs.length + running.length + unread.length;
+  const head = (title, extra) => `${closeBtn}${ticketHero(title, ticketCount)}${extra ? `<div class="pop-ack-row">${extra}</div>` : ''}`;
   if (!needs.length && !running.length && !unread.length) {
     node.innerHTML = `${head('都处理完了')}<div class="pop-state" style="padding:6px 4px 18px"><div class="empty-icon"></div><h3>今天没有要紧的事</h3><p>没有对话在跑，也没有还没点知道了的。</p></div>
       <div class="pop-section-title">平台状态</div>${platGrid()}${foot}`;
@@ -771,7 +780,7 @@ function renderPopover() {
     const ackBtn = item.status === 'needs' ? '<span class="p-arrow">↗</span>' : `<button type="button" class="ack" data-pop="ack" data-id="${esc(item.id)}">知道了</button>`;
     const n = ticketIndex;
     ticketIndex += 1;
-    return `<div class="p-item${tone}"${sourceStyle(item.agentId)}><span class="order-no">#${n}</span>${badge(item.agentId)}<button class="p-main" data-pop="item" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><b>${esc(item.title)}</b><small>${esc(item.preview)}</small></button>${ackBtn}</div>`;
+    return `<div class="p-item${tone}"${sourceStyle(item.agentId)}><span class="order-no">#${n}</span><button class="p-main" data-pop="item" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><b>${esc(item.title)}</b><small>${esc(plat(item.agentId).name)} · ${esc(item.preview)}</small></button>${ackBtn}</div>`;
   };
   const title = [
     running.length ? `${running.length} 个正在进行` : '',
@@ -780,8 +789,8 @@ function renderPopover() {
   ].filter(Boolean).join(' · ');
   const blocks = [
     needs.length ? `<div class="pop-label">在等你</div>${needs.map(row).join('')}` : '',
-    running.length ? `${needs.length || unread.length ? '<div class="pop-label">在跑</div>' : ''}${running.map(row).join('')}` : '',
-    unread.length ? `<div class="pop-label">跑完 · 未读</div>${unread.map(row).join('')}` : '',
+    running.length ? `<div class="pop-label">正在做</div>${running.map(row).join('')}` : '',
+    unread.length ? `<div class="pop-label">做好了 · 未取</div>${unread.map(row).join('')}` : '',
   ].join('');
   node.innerHTML = `${head(title, ackAllButton('pop'))}
     ${blocks}
@@ -825,6 +834,7 @@ function pickSkin(id) {
   live.skin = skin.id;
   mountSkin(skin.id);
   paintBot(ui.visual);
+  paintMainArt();
   command({ type: 'skin', id: skin.id });
   if (ui.skinOpen) renderPopover();
 }
@@ -848,6 +858,11 @@ function closePop() {
 }
 function togglePop() { ui.pop ? closePop() : openPop(); }
 
+function ticketCard(item, n, quiet) {
+  const tone = `${item.status === 'needs' ? ' needs' : ''}${item.status === 'unread' ? ' unread' : ''}${quiet || item.status === 'read' ? ' read' : ''}`;
+  const ackBtn = item.status === 'unread' || item.status === 'running' ? `<button type="button" class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : '';
+  return `<div class="ticket-card${tone}"${sourceStyle(item.agentId)} data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><span class="order-no">订单 #${n} · ${esc(plat(item.agentId).name)}</span><span class="row-title">${esc(item.title)}</span><span class="row-preview">${esc(item.preview)}</span><span class="ticket-meta">${statusHTML(item.status)}<span class="row-time">${esc(item.time)}</span></span>${ackBtn}</div>`;
+}
 function renderNow() {
   const needsCount = needsDialogs().length;
   const runningCount = runningDialogs().length;
@@ -858,23 +873,16 @@ function renderNow() {
     : ui.filter === 'unread' ? unread
     : [...needsDialogs(), ...runningDialogs(), ...unread];
   const chip = (key, label, count) => `<button class="chip${ui.filter === key ? ' is-active' : ''}" data-action="filter" data-filter="${key}">${label}${count !== undefined ? ` · ${count}` : ''}</button>`;
-  const row = (item, quietRow, n) => `<div class="row${item.status === 'needs' ? ' row-needs' : ''}${item.status === 'unread' ? ' row-unread' : ''}${quietRow ? ' row-read' : ''}"${sourceStyle(item.agentId)} data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}"><span class="order-no">#${n}</span>${badge(item.agentId)}<span class="row-main"><span class="row-title">${esc(item.title)}</span><span class="row-preview">${esc(item.preview)}</span></span><span class="row-side">${statusHTML(item.status)}<span class="row-time">${esc(item.time)}</span>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}</span></div>`;
-  $('#view-now').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">此刻</h1><p class="sub"><span class="warm">${needsCount} 个在等你</span> · ${runningCount} 个在跑 · ${unread.length} 个跑完未读</p></div><div class="now-sync"><span>${esc(live.syncedText)}</span>${ackAllButton('board')}</div></div><div class="chips">${chip('all', '全部')}${chip('running', '在跑', runningCount)}${chip('unread', '跑完', unread.length)}</div><div class="stream">${visible.map((item, index) => row(item, false, index + 1)).join('') || '<p class="sub">这里暂时没有对话。</p>'}</div>${reads.length && ui.filter === 'all' ? `<div class="section-label">已读</div><div class="stream">${reads.map((item, index) => row(item, true, visible.length + index + 1)).join('')}</div>` : ''}</div>`;
+  $('#view-now').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">出餐口</h1><p class="sub"><span class="warm">${needsCount} 个在等你</span> · ${runningCount} 个在跑 · ${unread.length} 个跑完未读</p></div><div class="now-sync"><span>${esc(live.syncedText)}</span>${ackAllButton('board')}</div></div><div class="chips">${chip('all', '全部')}${chip('running', '在跑', runningCount)}${chip('unread', '跑完', unread.length)}</div><div class="ticket-grid">${visible.map((item, index) => ticketCard(item, index + 1, false)).join('') || '<p class="sub">这里暂时没有对话。</p>'}</div>${reads.length && ui.filter === 'all' ? `<div class="section-label">已读</div><div class="ticket-grid">${reads.map((item, index) => ticketCard(item, visible.length + index + 1, true)).join('')}</div>` : ''}</div>`;
 }
 function renderGlance() {
-  const group = (agent, index) => {
-    const items = live.dialogs.filter((item) => item.agentId === agent.id);
-    const active = items.filter((item) => item.status !== 'read').length;
-    const hasNeeds = items.some((item) => item.status === 'needs' || item.status === 'unread');
-    const collapsed = ui.collapsed.has(agent.id);
-    const rows = items.map((item, itemIndex) => `<div class="g-item${item.status === 'read' ? ' row-read' : ''}" data-action="g-item" data-id="${esc(item.id)}"><div class="g-line"><span class="order-no">#${itemIndex + 1}</span><span class="g-title">${esc(item.title)}</span>${statusHTML(item.status)}<span class="g-time">${esc(item.time)}</span></div><div class="g-detail"><p>${esc(item.preview)}</p>${item.status === 'unread' || item.status === 'running' ? `<button class="ack" data-action="ack" data-id="${esc(item.id)}">知道了</button>` : ''}<button class="link-btn" data-action="open" data-agent="${esc(item.agentId)}" data-dialog="${esc(item.dialogId)}">${openLabel(item)}</button></div></div>`).join('') || '<div class="g-item"><div class="g-line"><span class="g-title">暂时没有对话</span></div></div>';
-    return `<div class="group${collapsed ? ' is-collapsed' : ''}"${sourceStyle(agent.id)}><button class="group-head" data-action="toggle-group" data-agent="${esc(agent.id)}">${badge(agent.id)}<span class="group-name">${esc(agent.name)}</span>${hasNeeds ? '<span class="group-flag"></span>' : ''}<span class="group-count">${active} 个还没放下</span><span class="chev">⌄</span></button><div class="group-items">${rows}</div></div>`;
-  };
   const needsCount = needsDialogs().length;
-  $('#view-glance').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">一览</h1><p class="sub">${live.agents.length} 个平台 · <span class="warm">${needsCount} 个在等你</span></p></div>${ackAllButton('board')}</div><div class="grid">${live.agents.map(group).join('')}</div></div>`;
+  const cards = live.dialogs.map((item, index) => ticketCard(item, index + 1, item.status === 'read')).join('') || '<p class="sub">这里暂时没有对话。</p>';
+  $('#view-glance').innerHTML = `<div class="view-inner"><div class="now-head"><div><h1 class="big-title">全部订单</h1><p class="sub">${live.agents.length} 个平台 · <span class="warm">${needsCount} 个在等你</span></p></div>${ackAllButton('board')}</div><div class="ticket-grid">${cards}</div></div>`;
 }
 function renderBoard() {
   if (!ui.main) return;
+  paintMainArt();
   ({ now: renderNow, glance: renderGlance })[ui.view]();
 }
 function switchView(view) {
@@ -1139,7 +1147,7 @@ document.querySelector('.mw-bar').addEventListener('pointerdown', (event) => {
 $('#bot').addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
   const origin = clientToGlobal(event.clientX, event.clientY);
-  drag = { originX: origin.x, originY: origin.y, placeX: place.x, placeY: place.y, downX: event.clientX, downY: event.clientY, accX: 0, accY: 0, moved: false, ready: false, saw: false };
+  drag = { originX: origin.x, originY: origin.y, placeX: place.x, placeY: place.y, downX: event.clientX, downY: event.clientY, accX: 0, accY: 0, moved: false, saw: false };
   try { $('#bot').setPointerCapture(event.pointerId); } catch (error) { /* 抓不到指针时仍靠 window 的 pointermove */ }
 });
 window.addEventListener('pointermove', (event) => {
@@ -1175,11 +1183,9 @@ window.addEventListener('pointermove', (event) => {
     drag.accX = 0;
     drag.accY = 0;
     drag.saw = false;
-    drag.ready = false;
     fitWindow();
     return;
   }
-  const desk = desktopBounds();
   const mx = event.movementX || 0;
   const my = event.movementY || 0;
   if ((mx || my) && Math.abs(mx) < 480 && Math.abs(my) < 480) {
@@ -1192,21 +1198,9 @@ window.addEventListener('pointermove', (event) => {
     if (drag.moved) setPos(drag.placeX + drag.accX, drag.placeY + drag.accY);
     return;
   }
-  const expanded = Math.abs(window.innerWidth - desk.w) < 12 && Math.abs(window.innerHeight - desk.h) < 12;
-  if (!expanded || !drag.ready) {
-    drag.ready = expanded;
-    return;
-  }
   const now = clientToGlobal(event.clientX, event.clientY);
   const dx = now.x - drag.originX;
   const dy = now.y - drag.originY;
-  if (Math.abs(dx) > desk.w * 0.85 || Math.abs(dy) > desk.h * 0.85) {
-    drag.originX = now.x;
-    drag.originY = now.y;
-    drag.placeX = place.x;
-    drag.placeY = place.y;
-    return;
-  }
   if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
   if (drag.moved) setPos(drag.placeX + dx, drag.placeY + dy);
 });
@@ -1237,7 +1231,6 @@ window.addEventListener('pointercancel', () => {
     drag = null;
     return;
   }
-  // 铺开窗口会取消按下时的那一下指针。若手势还在，随后的移动会清掉这个定时器。
   clearTimeout(dragCancelTimer);
   dragCancelTimer = setTimeout(() => {
     if (drag) endDrag();
