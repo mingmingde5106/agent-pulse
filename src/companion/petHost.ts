@@ -8,12 +8,14 @@ import { HOST, Host, desktopDataDir, overlayBinary } from '../host';
 import { parseWinIdle } from '../probes/winProcess';
 import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
 import { sharedWinShell } from '../winShell';
-import { DEFAULT_SKIN, PetSkin, resolveSkin } from './skinIds';
+import { DEFAULT_SKIN, PERSONAL_SKIN, PetSkin, resolveSkin } from './skinIds';
 
 const HEARTBEAT_STALE_MS = 12000;
 const DND_MS = 60 * 60 * 1000;
 const WORK_BREAK_MS = 8 * 60 * 1000;
 const WORK_SAMPLE_MS = 20000;
+const PERSONAL_FRAMES = ['idle', 'blink', 'running', 'done', 'alert', 'asleep', 'dnd'] as const;
+const PNG_DATA_URL = 'data:image/png;base64,';
 
 const PLATFORM: Record<AgentId, { name: string; abbr: string; color: string; tint: string }> = {
   cursor: { name: 'Cursor', abbr: 'C', ...AGENT_COLOR.cursor },
@@ -113,6 +115,8 @@ export class PetHost {
   private quipIndex = 0;
   private idleMs = -1;
   private skinLoaded = false;
+  private personal = false;
+  private personalBody: Buffer | undefined;
   private workLoaded = false;
   private sampling = false;
   private idleTimer: ReturnType<typeof setInterval> | undefined;
@@ -175,6 +179,7 @@ export class PetHost {
     if (this.mode === 'desktop') {
       await fs.writeFile(path.join(this.directory, 'presence.json'), JSON.stringify({ mode: 'running' }));
     }
+    await this.loadPersonal();
     await this.readLocal();
     this.booted = true;
     this.handlers.presence(this.presence);
@@ -241,6 +246,21 @@ export class PetHost {
     await this.stopHelper();
   }
 
+  private async loadPersonal(): Promise<void> {
+    this.personal = false;
+    this.personalBody = undefined;
+    try {
+      const body = await fs.readFile(path.join(path.dirname(this.page), 'personal.json'));
+      const pack = JSON.parse(body.toString('utf8')) as { name?: unknown; frames?: unknown };
+      if (!validPersonal(pack)) {
+        return;
+      }
+      this.personal = true;
+      this.personalBody = body;
+    } catch {
+    }
+  }
+
   private async readLocal(): Promise<void> {
     const previous = this.presence;
     this.dndUntil = await readNumber(path.join(this.directory, 'dnd.json'), 'until');
@@ -255,8 +275,8 @@ export class PetHost {
     this.reminders = normalizeReminders(await readJson<Partial<ReminderSettings>>(path.join(this.directory, 'reminders.json')));
     if (!this.skinLoaded) {
       const saved = await readJson<{ id?: unknown }>(path.join(this.directory, 'skin.json'));
-      const resolved = resolveSkin(saved?.id);
-      this.skin = resolved ?? DEFAULT_SKIN;
+      const resolved = resolveSkin(saved?.id, this.personal);
+      this.skin = resolved ?? (this.personal ? PERSONAL_SKIN : DEFAULT_SKIN);
       if (resolved && saved?.id !== resolved) {
         await fs.writeFile(path.join(this.directory, 'skin.json'), JSON.stringify({ id: resolved }));
       }
@@ -414,6 +434,14 @@ export class PetHost {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }).end(js);
       return;
     }
+    if (req.method === 'GET' && url.pathname === '/personal.json') {
+      if (!this.personal || !this.personalBody) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(this.personalBody);
+      return;
+    }
     if (req.method === 'GET' && url.pathname === '/state') {
       const body = JSON.stringify(this.view());
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(body);
@@ -482,7 +510,7 @@ export class PetHost {
       return;
     }
     if (command.type === 'skin') {
-      const next = resolveSkin(command.id);
+      const next = resolveSkin(command.id, this.personal);
       if (!next) {
         return;
       }
@@ -847,6 +875,27 @@ function clamp(value: number): number {
     return 0;
   }
   return Math.max(-200, Math.min(20000, Math.round(value)));
+}
+
+function validPersonal(pack: { name?: unknown; frames?: unknown }): boolean {
+  if (typeof pack.name !== 'string') {
+    return false;
+  }
+  const length = [...pack.name].length;
+  if (length < 1 || length > 32) {
+    return false;
+  }
+  if (!pack.frames || typeof pack.frames !== 'object') {
+    return false;
+  }
+  const frames = pack.frames as Record<string, unknown>;
+  for (const key of PERSONAL_FRAMES) {
+    const value = frames[key];
+    if (typeof value !== 'string' || !value.startsWith(PNG_DATA_URL) || value.length <= PNG_DATA_URL.length) {
+      return false;
+    }
+  }
+  return true;
 }
 
 async function readJson<T>(file: string): Promise<T | undefined> {

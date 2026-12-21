@@ -37,7 +37,9 @@ export const SKIN_IDS = [
   'aurora',
 ] as const;
 
-export type PetSkin = (typeof SKIN_IDS)[number];
+export const PERSONAL_SKIN = 'snow';
+
+export type PetSkin = (typeof SKIN_IDS)[number] | typeof PERSONAL_SKIN;
 
 const SKIN_SET = new Set<string>(SKIN_IDS);
 
@@ -57,12 +59,15 @@ export const LEGACY_SKIN: Record<string, PetSkin> = {
 
 export const DEFAULT_SKIN: PetSkin = 'capsule';
 
-export function resolveSkin(value: unknown): PetSkin | undefined {
+export function resolveSkin(value: unknown, personal = false): PetSkin | undefined {
   if (typeof value !== 'string') {
     return undefined;
   }
   if (SKIN_SET.has(value)) {
     return value as PetSkin;
+  }
+  if (personal && value === PERSONAL_SKIN) {
+    return PERSONAL_SKIN;
   }
   return LEGACY_SKIN[value];
 }

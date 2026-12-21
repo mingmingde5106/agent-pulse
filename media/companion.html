@@ -65,6 +65,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bot[data-mood="dnd"] .eyes--dnd,
 .bot[data-mood="asleep"] .eyes--asleep{display:block}
 .bot[data-mood="done"] .mouth--done{display:block}
+.photo{display:none}
+.bot[data-mood="idle"] .photo--idle,
+.bot[data-mood="thinking"] .photo--idle,
+.bot[data-mood="running"] .photo--running,
+.bot[data-mood="done"] .photo--done,
+.bot[data-mood="alert"] .photo--alert,
+.bot[data-mood="dnd"] .photo--dnd,
+.bot[data-mood="asleep"] .photo--asleep{display:block}
+#bot.is-blink .photo{display:none}
+#bot.is-blink .photo--blink{display:block}
 .thought{fill:var(--eye);opacity:.42}
 .bot[data-mood="thinking"] .thought{animation:float-thought 1.9s ease-in-out infinite}
 .run-ring{fill:none;stroke:var(--eye);stroke-width:1.2;stroke-linecap:round;stroke-dasharray:26 320;opacity:0;transform-origin:60px 60px;transform-box:view-box}
@@ -792,7 +802,9 @@ function renderSkins() {
     const items = list.filter((skin) => skin.theme === theme.id).map(card).join('');
     return `<div class="skin-label">${esc(theme.name)}</div><div class="skin-grid">${items}</div>`;
   }).join('');
-  return `<button type="button" class="pop-x" data-pop="close" aria-label="关闭">×</button><div class="pop-head"><div><strong>皮肤</strong><small>六个主题，三十五款。点一个就换上。眼睛和角标的意思不变。</small></div></div><div class="skin-scroll">${groups}</div><div class="pop-foot"><button class="link-btn" data-pop="skin-close">返回</button></div>`;
+  const snow = list.some((skin) => skin.id === 'snow');
+  const note = snow ? '六个主题，三十五款，另有一款本机皮肤。点一个就换上。角标的意思不变。' : '六个主题，三十五款。点一个就换上。眼睛和角标的意思不变。';
+  return `<button type="button" class="pop-x" data-pop="close" aria-label="关闭">×</button><div class="pop-head"><div><strong>皮肤</strong><small>${note}</small></div></div><div class="skin-scroll">${groups}</div><div class="pop-foot"><button class="link-btn" data-pop="skin-close">返回</button></div>`;
 }
 function pickSkin(id) {
   const skin = (window.PET_SKINS || []).find((item) => item.id === id);
@@ -1350,8 +1362,19 @@ async function pull() {
     /* 下一轮再试 */
   }
 }
-pull();
-setInterval(pull, 1000);
+async function loadPersonal() {
+  try {
+    const response = await fetch('/personal.json?t=' + encodeURIComponent(TOKEN), { cache: 'no-store' });
+    if (!response.ok) return;
+    const pack = await response.json();
+    if (typeof registerPersonalSkin === 'function') registerPersonalSkin(pack);
+  } catch {
+  }
+}
+loadPersonal().then(() => {
+  pull();
+  setInterval(pull, 1000);
+});
 setInterval(publishHits, 400);
 </script>
 </body>

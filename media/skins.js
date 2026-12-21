@@ -11,17 +11,42 @@
     if (SKINS.some((skin) => skin.id === id)) return id;
     return Object.prototype.hasOwnProperty.call(LEGACY, id) ? LEGACY[id] : 'capsule';
   }
+  function escapeXml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
   function skinArt(skin, suffix) {
     const uid = String(skin.id) + (suffix || '');
+    const ringOn = skin.ring === false ? '' : RING;
+    const name = escapeXml(skin.name);
+    if (skin.photo) {
+      const frames = skin.frames || {};
+      const photos = ['idle', 'blink', 'running', 'done', 'alert', 'asleep', 'dnd'].map(function (frame) {
+        return '<image class="photo photo--' + frame + '" href="' + escapeXml(frames[frame] || '') + '" x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>';
+      }).join('');
+      return '<svg class="art" viewBox="0 0 120 120" style="--eye:' + skin.eye + '" role="img" aria-label="' + name + '">' + photos + ringOn + '</svg>';
+    }
     const face = skin.face || [0, 0];
     const art = String(skin.art).split('{id}').join(uid);
-    const ringOn = skin.ring === false ? '' : RING;
-    const name = String(skin.name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     return '<svg class="art" viewBox="0 0 120 120" style="--eye:' + skin.eye + '" role="img" aria-label="' + name + '">' + art + '<g transform="translate(' + Number(face[0]) + ' ' + Number(face[1]) + ')">' + ringOn + EYES + '</g></svg>';
+  }
+  function registerPersonalSkin(pack) {
+    if (!pack || SKINS.some((skin) => skin.id === 'snow')) return;
+    SKINS.push({
+      id: 'snow',
+      theme: 'ocean',
+      name: pack.name,
+      en: 'SNOW',
+      shape: '全身',
+      photo: true,
+      frames: pack.frames,
+      eye: '#3A342B',
+      ring: false
+    });
   }
   root.PET_THEMES = THEMES;
   root.PET_SKINS = SKINS;
   root.PET_LEGACY_SKIN = LEGACY;
   root.resolveSkinId = resolveSkinId;
   root.skinArt = skinArt;
+  root.registerPersonalSkin = registerPersonalSkin;
 })(window);

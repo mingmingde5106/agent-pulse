@@ -18,8 +18,16 @@
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     statusItem = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-    statusItem.button.image = [NSImage imageWithSystemSymbolName:@"waveform.path.ecg"
-                                       accessibilityDescription:@"AgentPulse"];
+    NSString *menuPng = [NSBundle.mainBundle pathForResource:@"AgentPulseMenu" ofType:@"png"];
+    NSImage *menuImage = menuPng.length ? [[NSImage alloc] initWithContentsOfFile:menuPng] : nil;
+    if (menuImage) {
+        menuImage.size = NSMakeSize(18, 18);
+        menuImage.template = NO;
+        statusItem.button.image = menuImage;
+    } else {
+        statusItem.button.image = [NSImage imageWithSystemSymbolName:@"waveform.path.ecg"
+                                           accessibilityDescription:@"AgentPulse"];
+    }
     statusItem.button.toolTip = @"AgentPulse";
     NSMenu *menu = [[NSMenu alloc] init];
     menu.delegate = self;
