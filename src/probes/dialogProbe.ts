@@ -86,9 +86,30 @@ async function loadCursor(now: number): Promise<DialogInsight[]> {
   });
 }
 
+export function codexRoot(id: string, parentOf: ReadonlyMap<string, string>): string {
+  const seen = new Set<string>();
+  let current = id;
+  while (parentOf.has(current) && !seen.has(current)) {
+    seen.add(current);
+    const parent = parentOf.get(current);
+    if (!parent) {
+      break;
+    }
+    current = parent;
+  }
+  return current;
+}
+
 async function loadCodex(now: number): Promise<DialogInsight[]> {
-  const rows = await readCodexRows();
-  const running = await codexRunningTurns();
+  const indexed = await readCodexRows();
+  const parentOf = await readCodexParents();
+  const rows = indexed.filter((row) => codexRoot(row.id, parentOf) === row.id);
+  const turns = await codexRunningTurns();
+  const running = new Map<string, number>();
+  for (const [id, started] of turns) {
+    const root = codexRoot(id, parentOf);
+    running.set(root, Math.max(running.get(root) ?? 0, started));
+  }
   const lookupIds = [
     ...rows.slice(0, LIST_LIMIT * 3).map((row) => row.id),
     ...running.keys(),
@@ -125,9 +146,14 @@ async function loadCodex(now: number): Promise<DialogInsight[]> {
   if (newestId) {
     cueIds.add(newestId);
   }
-  const notedId = await codexIdForRollout(notedCodexRollout(), rows, touched);
+  const notedId = await codexIdForRollout(notedCodexRollout(), rows, touched, parentOf);
   if (notedId) {
     cueIds.add(notedId);
+  }
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    if (codexRoot(rows[index].id, parentOf) !== rows[index].id) {
+      rows.splice(index, 1);
+    }
   }
   await Promise.all([...cueIds].map(async (id) => {
     const row = rows.find((item) => item.id === id);
@@ -544,10 +570,19 @@ async function readCodexRows(): Promise<RawDialog[]> {
       }
     }
     rows.sort((left, right) => right.lastActiveAt - left.lastActiveAt);
-    if (rows.length > 0) {
-      codexCache = rows;
+    const unique: RawDialog[] = [];
+    const seenIds = new Set<string>();
+    for (const row of rows) {
+      if (seenIds.has(row.id)) {
+        continue;
+      }
+      seenIds.add(row.id);
+      unique.push(row);
     }
-    return rows.length > 0 ? rows : codexCache;
+    if (unique.length > 0) {
+      codexCache = unique;
+    }
+    return unique.length > 0 ? unique : codexCache;
   } catch (error) {
     console.error('[AgentPulse] Codex 会话索引读取失败', error);
     return codexCache;
@@ -730,6 +765,26 @@ function oneLine(value: string): string {
   return truncateText(value.replace(/[\u0000-\u001f]+/g, ' '), 42);
 }
 
+async function readCodexParents(): Promise<Map<string, string>> {
+  const parentOf = new Map<string, string>();
+  const db = path.join(os.homedir(), '.codex', 'state_5.sqlite');
+  try {
+    const stdout = await sqlite(db, 'SELECT child_thread_id, parent_thread_id FROM thread_spawn_edges');
+    for (const line of stdout.split(/\n/)) {
+      if (!line.trim()) {
+        continue;
+      }
+      const [child, parent] = line.split('\u001f');
+      if (child && parent) {
+        parentOf.set(child, parent);
+      }
+    }
+  } catch (error) {
+    console.error('[AgentPulse] Codex 子线程关系读取失败', error);
+  }
+  return parentOf;
+}
+
 async function codexRunningTurns(): Promise<Map<string, number>> {
   const found = new Map<string, number>();
   const db = path.join(os.homedir(), '.codex', 'thread_history_1.sqlite');
@@ -787,6 +842,7 @@ async function codexIdForRollout(
   file: string,
   rows: RawDialog[],
   touched: Map<string, CodexThreadRow>,
+  parentOf: ReadonlyMap<string, string>,
 ): Promise<string> {
   const noted = safeRollout(file);
   if (!noted) {
@@ -794,22 +850,26 @@ async function codexIdForRollout(
   }
   for (const [id, thread] of touched) {
     if (safeRollout(thread.rollout) === noted) {
-      return id;
+      return codexRoot(id, parentOf);
     }
   }
   const extra = await codexThreadByRollout(noted);
   if (!extra) {
     return '';
   }
-  touched.set(extra.id, extra.thread);
-  if (!rows.some((row) => row.id === extra.id)) {
+  const root = codexRoot(extra.id, parentOf);
+  if (root === extra.id) {
+    touched.set(extra.id, extra.thread);
+  }
+  if (!rows.some((row) => row.id === root)) {
+    const parent = root === extra.id ? extra.thread : (await codexThreads([root])).get(root);
     rows.push({
-      id: extra.id,
-      title: extra.thread.title || 'Codex 对话',
-      lastActiveAt: extra.thread.updatedAt,
+      id: root,
+      title: parent?.title || 'Codex 对话',
+      lastActiveAt: parent?.updatedAt || extra.thread.updatedAt,
     });
   }
-  return extra.id;
+  return root;
 }
 
 async function codexThreadByRollout(file: string): Promise<{ id: string; thread: CodexThreadRow } | null> {

@@ -14,6 +14,7 @@ import {
   StatusTransition,
   clockTime,
   defaultDataDir,
+  dialogBoard,
   relativeTime,
   round1,
 } from '../types';
@@ -272,6 +273,7 @@ function presentDialogs(
     lastActiveAt: row.item.lastActiveAt,
     lastActiveText: relativeTime(row.item.lastActiveAt, now),
     seen: false,
+    board: dialogBoard(row.status, false),
     detail: row.item.detail || fallbackDetail(row.status),
   }));
 }

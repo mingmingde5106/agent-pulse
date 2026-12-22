@@ -6,7 +6,7 @@ import { Socket, connect as connectNet } from 'net';
 import * as path from 'path';
 import { HOST, Host, desktopDataDir, overlayBinary } from '../host';
 import { parseWinIdle } from '../probes/winProcess';
-import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, isAgentId } from '../types';
+import { AGENT_COLOR, AgentId, AgentSnapshot, DashboardPayload, dialogBoard, isAgentId } from '../types';
 import { sharedWinShell } from '../winShell';
 import { DEFAULT_SKIN, PERSONAL_SKIN, PetSkin, resolveSkin } from './skinIds';
 
@@ -703,16 +703,10 @@ function dialogsOf(agent: AgentSnapshot): PetDialog[] {
 }
 
 function toPetStatus(dialog: AgentSnapshot['dialogs'][number]): PetDialogStatus {
-  if (dialog.status === 'waiting_approval') {
-    return 'needs';
+  if (dialog.board) {
+    return dialog.board;
   }
-  if (dialog.seen) {
-    return 'read';
-  }
-  if (dialog.status === 'running') {
-    return 'running';
-  }
-  return 'unread';
+  return dialogBoard(dialog.status, Boolean(dialog.seen));
 }
 
 function statusRank(status: PetDialogStatus): number {
@@ -746,6 +740,7 @@ function stampSeen(payload: DashboardPayload, ledger: ReadLedger): void {
       const finished = dialog.status !== 'running' && dialog.status !== 'waiting_approval';
       const covered = typeof stamp === 'number' && stamp >= dialog.lastActiveAt;
       dialog.seen = dialog.lastActiveAt > 0 ? covered : finished && covered;
+      dialog.board = dialogBoard(dialog.status, dialog.seen);
     }
   }
 }

@@ -344,11 +344,20 @@ const DASHBOARD_SCRIPT = `
     if (!dialogs.length) return null;
     var list = el('ul', 'dialogs');
     dialogs.forEach(function (dialog) {
-      var finished = dialog.status !== 'running' && dialog.status !== 'waiting_approval';
-      var acked = !!dialog.seen && (dialog.lastActiveAt > 0 || finished);
-      var unread = finished && !dialog.seen;
+      var board = dialog.board;
+      if (board !== 'needs' && board !== 'running' && board !== 'unread' && board !== 'read') {
+        if (dialog.status === 'waiting_approval') {
+          board = 'needs';
+        } else if (dialog.status === 'running') {
+          board = 'running';
+        } else if (dialog.seen) {
+          board = 'read';
+        } else {
+          board = 'unread';
+        }
+      }
       var meta = META[dialog.status] || META.idle;
-      var item = el('li', 'dialog ' + (unread ? 'unread' : (acked ? 'read' : meta.cls)));
+      var item = el('li', 'dialog ' + (board === 'unread' ? 'unread' : (board === 'read' ? 'read' : meta.cls)));
       var name = el('span', 'dialog-name');
       var title = el('b');
       title.style.display = 'flex';
@@ -371,9 +380,9 @@ const DASHBOARD_SCRIPT = `
       name.appendChild(title);
       if (dialog.detail) name.appendChild(el('span', 'dialog-detail', dialog.detail));
       item.appendChild(name);
-      var label = unread ? '跑完 · 未读' : (acked ? '已读' : (dialog.statusLabel || '空闲待命'));
+      var label = board === 'unread' ? '跑完 · 未读' : (board === 'read' ? '已读' : (dialog.statusLabel || '空闲待命'));
       item.appendChild(el('span', 'dialog-side', label + ' · ' + (dialog.lastActiveText || '无记录')));
-      if (unread || (dialog.status === 'running' && !acked)) {
+      if (board === 'unread' || board === 'running') {
         var ack = el('button', 'ack', '知道了');
         ack.type = 'button';
         ack.setAttribute('data-command', 'markRead');

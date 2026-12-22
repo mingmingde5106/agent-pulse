@@ -8,6 +8,21 @@ export type AgentStatus =
   | 'idle'
   | 'offline';
 
+export type DialogBoard = 'needs' | 'running' | 'unread' | 'read';
+
+export function dialogBoard(status: AgentStatus, seen: boolean): DialogBoard {
+  if (status === 'waiting_approval') {
+    return 'needs';
+  }
+  if (status === 'running') {
+    return 'running';
+  }
+  if (seen) {
+    return 'read';
+  }
+  return 'unread';
+}
+
 export interface AgentSnapshot {
   id: AgentId;
   displayName: string;
@@ -35,6 +50,7 @@ export interface DialogSnapshot {
   lastActiveAt: number;
   lastActiveText: string;
   seen: boolean;
+  board: DialogBoard;
   /** 要跑的命令、要回答的问题，或刚做完的一句。 */
   detail: string;
 }
