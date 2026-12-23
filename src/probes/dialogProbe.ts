@@ -4,7 +4,7 @@ import { createRequire } from 'module';
 import * as os from 'os';
 import * as path from 'path';
 import { HOST, appDataDir, sqliteBinary } from '../host';
-import { AgentId, DialogInsight, truncateText } from '../types';
+import { AgentId, DialogInsight, plainHint, truncateText } from '../types';
 import { describeCodexRollout, notedCodexRollout } from './fileProbe';
 import { inGb2312 } from './gb2312';
 import { scanHarness } from './harnessProbe';
@@ -166,19 +166,17 @@ async function loadCodex(now: number): Promise<DialogInsight[]> {
     if (cue.waiting) {
       row.waiting = true;
       row.forceHot = false;
-      row.detail = cue.command
-        ? `要跑 ${cue.command}`
-        : (cue.note ? `在等你确认：${cue.note}` : '在等你确认');
+      const command = plainHint(cue.command);
+      const note = plainHint(cue.note);
+      row.detail = command
+        ? `要跑 ${command}`
+        : (note ? `在等你确认：${note}` : '在等你确认');
       return;
     }
     if (runningTurn) {
       row.forceHot = true;
-      row.detail = cue.command ? `正在跑 ${cue.command}` : '正在进行';
+      row.detail = '正在进行';
       return;
-    }
-    const preview = touched.get(id)?.preview ?? '';
-    if (preview) {
-      row.detail = preview;
     }
   }));
   rows.sort((left, right) => Number(Boolean(right.waiting)) - Number(Boolean(left.waiting))
@@ -559,7 +557,7 @@ async function readCodexRows(): Promise<RawDialog[]> {
       try {
         const parsed = JSON.parse(line) as { id?: unknown; thread_name?: unknown; updated_at?: unknown };
         const id = typeof parsed.id === 'string' ? parsed.id : '';
-        const title = typeof parsed.thread_name === 'string' ? parsed.thread_name.trim() : '';
+        const title = typeof parsed.thread_name === 'string' ? codexDisplayTitle(parsed.thread_name) : '';
         const updated = typeof parsed.updated_at === 'string' ? Date.parse(parsed.updated_at) : Number.NaN;
         if (!id || !title || !Number.isFinite(updated)) {
           continue;
@@ -682,12 +680,13 @@ async function readCursorFacts(file: string, mtimeMs: number): Promise<{ pending
 
 function cursorCue(pending: string, lastText: string, ageMs: number): { waiting: boolean; detail: string } {
   if (pending && ageMs > 8000) {
-    return { waiting: true, detail: `要跑 ${pending}` };
+    const command = plainHint(pending);
+    return { waiting: true, detail: command ? `要跑 ${command}` : '在等你确认' };
   }
   if (ageMs <= HOT_WINDOW_MS) {
-    return { waiting: false, detail: pending ? `正在跑 ${pending}` : (lastText || '正在进行') };
+    return { waiting: false, detail: '正在进行' };
   }
-  return { waiting: false, detail: lastText };
+  return { waiting: false, detail: plainHint(lastText) };
 }
 
 function inspectCursorTail(text: string): { pending: string; lastText: string } {
@@ -822,6 +821,21 @@ interface CodexThreadRow {
   preview: string;
 }
 
+function codexDisplayTitle(raw: string): string {
+  let clean = raw.replace(/\s+/g, ' ').trim();
+  if (!clean) {
+    return '';
+  }
+  clean = clean.replace(/^\[\$[^\]]+\]\([^)]+\)\s*/, '');
+  clean = clean.replace(/^\$pm\s+/i, '');
+  const cut = clean.search(/(?:^|\s)(?:项目目录|工作目录)[:：]|\/Users\/|\/home\//);
+  if (cut > 8) {
+    clean = clean.slice(0, cut).replace(/[。.\s]+$/, '').trim();
+  }
+  clean = clean.replace(/\s+/g, ' ').trim();
+  return clean ? truncateText(clean, 48) : 'Codex 对话';
+}
+
 function parseCodexThreadLine(line: string): { id: string; thread: CodexThreadRow } | null {
   const [id, title, stamp, rollout, preview] = line.split('\u001f');
   if (!id || !isSafeId(id)) {
@@ -830,7 +844,7 @@ function parseCodexThreadLine(line: string): { id: string; thread: CodexThreadRo
   return {
     id,
     thread: {
-      title: (title || '').replace(/\s+/g, ' ').trim(),
+      title: codexDisplayTitle(title || ''),
       updatedAt: asMs(Number(stamp)),
       rollout: rollout || '',
       preview: truncateText((preview || '').replace(/\s+/g, ' ').trim(), 42),
@@ -880,7 +894,7 @@ async function codexThreadByRollout(file: string): Promise<{ id: string; thread:
       db,
       [
         'SELECT id,',
-        "replace(replace(title, char(10), ' '), char(13), ' '),",
+        "replace(replace(coalesce(nullif(name, ''), nullif(title, ''), ''), char(10), ' '), char(13), ' '),",
         'updated_at_ms,',
         'rollout_path,',
         "replace(replace(substr(preview, 1, 80), char(10), ' '), char(31), ' ')",
@@ -910,7 +924,7 @@ async function codexThreads(ids: string[]): Promise<Map<string, CodexThreadRow>>
       db,
       [
         'SELECT id,',
-        "replace(replace(title, char(10), ' '), char(13), ' '),",
+        "replace(replace(coalesce(nullif(name, ''), nullif(title, ''), ''), char(10), ' '), char(13), ' '),",
         'updated_at_ms,',
         'rollout_path,',
         "replace(replace(substr(preview, 1, 80), char(10), ' '), char(31), ' ')",

@@ -6,6 +6,7 @@ import {
   FileInsight,
   ProcessAggregate,
   defaultDataDir,
+  plainHint,
   relativeTime,
   truncateText,
 } from '../types';
@@ -142,7 +143,7 @@ async function probeCodex(
   insight.isWaitingApproval =
     cue.waiting || (stalled && proc.pidCount > 0 && notIdle && quietEnough);
   if (cue.waiting) {
-    const reason = cue.command || cue.note;
+    const reason = plainHint(cue.command) || plainHint(cue.note);
     insight.taskSummary = truncateText(reason ? `等待确认: ${reason}` : '正在等待命令执行确认', 60);
   } else {
     insight.taskSummary = buildCodexSummary(event, insight.isWaitingApproval, proc.pidCount > 0);
@@ -218,14 +219,15 @@ function buildCodexSummary(
   waiting: boolean,
   processAlive: boolean
 ): string {
+  const text = plainHint(event.text);
   if (waiting) {
-    return truncateText(event.text ? `等待确认: ${event.text}` : '正在等待命令执行确认', 60);
+    return truncateText(text ? `等待确认: ${text}` : '正在等待命令执行确认', 60);
   }
-  if (event.openSession && event.text) {
-    return truncateText(`正在执行: ${event.text}`, 60);
+  if (event.openSession && text) {
+    return truncateText(`正在执行: ${text}`, 60);
   }
-  if (event.text) {
-    return truncateText(event.text, 60);
+  if (text) {
+    return truncateText(text, 60);
   }
   return processAlive ? 'Codex 会话监控中' : '未发现可解析的会话指令';
 }

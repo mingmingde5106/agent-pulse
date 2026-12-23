@@ -51,7 +51,7 @@ export interface DialogSnapshot {
   lastActiveText: string;
   seen: boolean;
   board: DialogBoard;
-  /** 要跑的命令、要回答的问题，或刚做完的一句。 */
+  /** 给人看的状态句。内部脚本、路径和用户第一条原文不放在这里。 */
   detail: string;
 }
 
@@ -254,4 +254,32 @@ export function truncateText(input: string, max: number): string {
     return clean;
   }
   return `${chars.slice(0, Math.max(0, max - 1)).join('')}…`;
+}
+
+/** 留下人能看懂的一句。脚本、路径、技能标记和 Markdown 链接丢掉。 */
+export function plainHint(input: string): string {
+  const clean = input.replace(/\s+/g, ' ').trim();
+  if (!clean) {
+    return '';
+  }
+  if (/^(?:await|eval|load|store|text)\b/i.test(clean)) {
+    return '';
+  }
+  if (/\b(?:eval|load|store)\s*\(/.test(clean)) {
+    return '';
+  }
+  if (/\[[^\]]*\]\([^)]*\)/.test(clean)) {
+    return '';
+  }
+  if (/^\$[A-Za-z_]/.test(clean) || /^\[\$/.test(clean)) {
+    return '';
+  }
+  if (/\/Users\/|\/home\/|~\//.test(clean) || /[A-Za-z]:\\/.test(clean)) {
+    return '';
+  }
+  const marks = clean.match(/[`$\\{}[\]]/g);
+  if (marks && marks.length >= 2) {
+    return '';
+  }
+  return clean;
 }
